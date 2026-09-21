@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog Mapping — Análise de Itens de Catálogo</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ ESTADO VAZIO / DROPZONE ============ -->
+<div id="empty">
+  <div class="drop" id="drop">
+    <div class="mark">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6da7ec" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+    </div>
+    <h1>Catalog Mapping</h1>
+    <p>Análise de itens de catálogo do ServiceNow</p>
+    <button class="btn primary" id="pick">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      Carregar JSON da exportação
+    </button>
+    <input type="file" id="file" accept="application/json,.json" hidden>
+    <div class="hint">ou arraste o arquivo aqui &middot; tudo é processado no seu navegador, nada é enviado</div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hide">
+
+  <header class="top" id="top">
+    <div class="wrap">
+      <div class="top-in">
+        <div class="brand">
+          <div class="mark">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6da7ec" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </div>
+          <div style="min-width:0">
+            <h1>Catalog Mapping</h1>
+            <div class="sub" id="srcName">—</div>
+          </div>
+        </div>
+        <div class="top-spacer"></div>
+        <div class="search">
+          <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+          <input type="search" id="q" placeholder="Buscar item, variável, flow, script…" autocomplete="off">
+          <button class="clr hide" id="qClear" title="Limpar busca"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+        <button class="btn sm" id="reload" title="Carregar outro arquivo">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          Trocar
+        </button>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab" role="tab" data-view="overview" aria-selected="true">Visão geral</button>
+        <button class="tab" role="tab" data-view="itens" aria-selected="false">Itens de catálogo <span class="n" id="tabN1">0</span></button>
+        <button class="tab" role="tab" data-view="vsets" aria-selected="false">Variable Sets <span class="n" id="tabN2">0</span></button>
+        <button class="tab" role="tab" data-view="flows" aria-selected="false">Flows <span class="n" id="tabN4">0</span></button>
+        <button class="tab" role="tab" data-view="crit" aria-selected="false">User Criteria <span class="n" id="tabN3">0</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="overview" id="overview"></section>
+    <div class="filters" id="filters"></div>
+    <div id="list"></div>
+    <div class="pager" id="pager"></div>
+  </main>
+</div>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
