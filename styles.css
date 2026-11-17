@@ -18,6 +18,20 @@
   --c-cs:#c98500;
   --c-flow:#d55181;
   --c-crit:#9085e9;
+  /* a oferta é o sétimo componente. A ordem acima foi validada para seis; este
+     ficou de fora dela de propósito, com separação por luminosidade, porque a
+     oferta descreve o atendimento e não o formulário. Se a escala crescer de
+     novo, revalide o conjunto inteiro. */
+  --c-offer:#a4703f;
+
+  /* o entorno (SLA/OLA, notificações, reports, portais) é outro assunto e usa
+     uma cor só, propositalmente fora da escala categórica acima */
+  --c-env:#8a97a6;
+
+  /* o TO BE é outro arquivo e outro assunto: cor própria, também fora da escala */
+  --c-tobe:#2bb1c4;
+  /* o TO CREATE é vizinho do TO BE e por isso puxa para o verde da mesma família */
+  --c-tocreate:#2fb37f;
 
   --good:#0ca30c;
   --warning:#fab219;
@@ -97,25 +111,51 @@ header.top{
   .brand{flex:1}
 }
 
-/* ---------- abas ---------- */
+/* ---------- navegação em dois níveis ----------
+   Primeiro nível: as quatro seções, com peso de título.
+   Segundo nível: as abas da seção corrente, menores e sem borda inferior —
+   a hierarquia precisa ser óbvia sem precisar de cor. */
 .tabs{
-  display:flex;gap:2px;border-bottom:1px solid var(--line);margin-top:2px;
-  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
+  display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--line);margin-top:2px;
 }
-.tabs::-webkit-scrollbar{display:none}
 .tab{
-  padding:10px 14px;font-size:13px;color:var(--ink-3);font-weight:500;
+  padding:11px 15px;font-size:13.5px;color:var(--ink-3);font-weight:600;letter-spacing:-.005em;
   border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:7px;
   flex:none;white-space:nowrap;
 }
 .tab:hover{color:var(--ink-2)}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:#3987e5}
-.tab .n{font:11px/1 var(--mono);background:var(--surface-3);padding:3px 6px;border-radius:5px;color:var(--ink-2)}
-.tab[aria-selected="true"] .n{background:#1c5cab;color:#fff}
+.tab .gn{
+  font:10px/1 var(--mono);background:var(--surface-3);padding:3px 5px;border-radius:4px;
+  color:var(--ink-3);font-weight:400;
+}
+.tab[aria-selected="true"] .gn{background:#1c5cab;color:#fff}
+
+.subtabs{display:flex;flex-wrap:wrap;gap:3px;padding:9px 0 3px}
+.subrow{display:flex;flex-wrap:wrap;gap:3px}
+.subtab{
+  padding:5px 11px;font-size:12.5px;color:var(--ink-3);font-weight:500;border-radius:7px;
+  border:1px solid transparent;display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap;
+  transition:background .12s,color .12s,border-color .12s;
+}
+.subtab:hover{color:var(--ink-2);background:var(--surface-2)}
+.subtab[aria-selected="true"]{color:var(--ink);background:#16202c;border-color:#2f4d77}
+.subtab .n{
+  font:10.5px/1 var(--mono);background:var(--surface-3);padding:3px 5px;border-radius:5px;
+  color:var(--ink-3);font-variant-numeric:tabular-nums;
+}
+.subtab[aria-selected="true"] .n{background:#1c5cab;color:#fff}
+@media(max-width:640px){
+  .tab{padding:10px 11px;font-size:12.5px}
+  .subtab{padding:5px 9px;font-size:12px}
+}
 
 /* ---------- visão geral ---------- */
 .overview{padding:22px 0 6px}
 .ov-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.ov-head-sp{flex:1}
+.btn.xls{align-self:center}
+.btn.xls svg{color:var(--c-flow)}
 .ov-head h2{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin:0}
 .ov-grid{display:grid;grid-template-columns:minmax(230px,.85fr) 1.15fr;gap:14px;align-items:stretch}
 @media(max-width:900px){.ov-grid{grid-template-columns:1fr}}
@@ -352,6 +392,8 @@ table.tbl td.num{font-variant-numeric:tabular-nums;color:var(--ink-3);text-align
 .cond .j{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--ink-3);padding:0 3px}
 .cond .j.or{color:#c98500}
 .cond-wrap{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:8px 0}
+/* as pílulas soltas no bloco de condição precisam de respiro entre si */
+.cond-wrap .pill{display:inline-block;margin:0 5px 5px 0}
 .cond-wrap .cl{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin-bottom:6px;font-weight:600}
 
 .stat{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid;white-space:nowrap}
@@ -381,9 +423,361 @@ table.tbl td.num{font-variant-numeric:tabular-nums;color:var(--ink-3);text-align
 }
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
+
+/* ---------- abertura: biblioteca da pasta file/ ---------- */
+.pick{width:100%;max-width:660px}
+.pick-head{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.pick-head h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.pick-head p{color:var(--ink-3);margin:2px 0 0;font-size:13px}
+.pick-head .mark{
+  width:44px;height:44px;border-radius:12px;flex:none;
+  display:grid;place-items:center;background:#16202c;border:1px solid var(--ring);
+}
+.lib-head{font-size:11px;color:var(--ink-3);margin:0 0 7px;letter-spacing:.02em}
+.lib{display:flex;flex-direction:column;gap:6px;margin-bottom:18px;max-height:46vh;overflow-y:auto}
+.lib-row{
+  display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;
+  width:100%;text-align:left;padding:11px 13px;border-radius:9px;
+  background:var(--surface);border:1px solid var(--line);
+  transition:border-color .12s,background .12s;
+}
+.lib-row:hover{border-color:#2f4d77;background:#16202c}
+.lib-row .nm{font-size:13px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-row .mt{font:11px/1 var(--mono);color:var(--ink-3);white-space:nowrap}
+.lib-row .sz{font:11px/1 var(--mono);color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lib-off{
+  font-size:12px;color:var(--ink-3);line-height:1.65;margin-bottom:18px;
+  background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:12px 14px;
+}
+.lib-off b{color:var(--ink-2);font-weight:600;display:block;margin-bottom:3px}
+.lib-off code{font:11.5px var(--mono);background:var(--surface-3);padding:1px 5px;border-radius:4px;color:var(--ink-2)}
+/* a dropzone deixou de ser a tela inteira e virou o rodapé da escolha */
+.pick .drop{padding:26px 24px;border-radius:12px}
+@media(max-width:560px){.lib-row{grid-template-columns:1fr auto}.lib-row .mt{display:none}}
+
+/* ---------- entorno: marcas de vínculo ---------- */
+/* citar não é incluir: quase um terço das citações de notificação nomeia o item
+   para tirá-lo do disparo. A marca vermelha vem sempre junto do texto "exclui"
+   ou do sinal ≠ — a cor nunca carrega o sentido sozinha. */
+.pill.excl{color:#e66767;border-color:#5a2b2b;background:#2a1a1a;font-weight:600}
+.pill.cite{color:#b3c0cd;border-color:#3f4a55;background:#1b1f23;font-weight:600}
+button.pill.excl:hover{border-color:#8a3b3b;color:#f08b8b;background:#33201f}
+/* SLA e OLA: mesma cor, contornado vs preenchido — o rótulo já diz qual é qual */
+.pill.kind{font-weight:600;letter-spacing:.02em}
+.pill.kind svg{opacity:1}
+.pill.kind.sla{color:var(--c-env);border-color:#4a5561;background:transparent}
+.pill.kind.ola{color:#10161c;border-color:var(--c-env);background:var(--c-env)}
+
+/* contadores do entorno na visão geral */
+.ov-sub{font-size:11px;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase;margin:18px 0 -4px}
+.tile.env .lbl svg{color:var(--tc);opacity:1;flex:none}
+
+/* ---------- entorno dentro do card do item ---------- */
+.env-note{
+  font-size:11.5px;color:var(--ink-3);line-height:1.65;margin:2px 0 12px;
+  border-left:2px solid var(--c-env);padding-left:11px;
+}
+.env-note b{color:var(--ink-2);font-weight:600}
+.env-note code{font:11px var(--mono);background:var(--surface-3);padding:1px 5px;border-radius:4px}
+.env-scroll{max-height:340px;overflow-y:auto}
+.env-more{font-size:11.5px;color:var(--ink-3);margin:7px 0 0;font-style:italic}
+.sub-head .t svg{vertical-align:-1px;margin-right:6px;color:var(--c-env)}
+
+/* ---------- página (aba Portais) ---------- */
+.page{padding:22px 0 10px}
+.page-head{margin-bottom:12px}
+.page-head h2{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin:0}
+.page-head p{font-size:12.5px;color:var(--ink-2);margin:6px 0 0;line-height:1.6}
+.portals{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;margin:12px 0 4px}
+.portal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.portal-head{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line)}
+.portal-head .pt{flex:1;min-width:0}
+.portal-head .t{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.portal-head .u{font-size:11px;color:var(--ink-3);margin-top:3px}
+.portal-head .u code{font-family:var(--mono)}
+/* aviso vermelho reaproveitado do bloco de complexidade */
+.note.alert{background:#2a1a1a;border-color:#5a2b2b;border-left-color:#d03b3b}
+.note.alert .t{color:#e66767}
+
+
+/* ---------- aba Tabelas ---------- */
+.tmaps{display:flex;flex-direction:column;gap:6px}
+.tmap-row{background:var(--surface);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.tmap-row.open{border-color:#2f4d77}
+.tmap-head{
+  width:100%;display:grid;grid-template-columns:14px minmax(150px,260px) 1fr 52px;
+  gap:12px;align-items:center;padding:11px 13px;text-align:left;
+}
+.tmap-head:hover{background:var(--surface-2)}
+.tmap-head .chev{color:var(--ink-3);transition:transform .16s;flex:none}
+.tmap-row.open .tmap-head .chev{transform:rotate(90deg);color:#6da7ec}
+.tmap-head .nm{font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmap-head .nm code{font-family:var(--mono);font-size:11.5px;color:var(--ink)}
+.tmap-head .bar-track{display:flex;align-items:center;gap:8px;min-width:0}
+.tmap-head .pc{font:11px/1 var(--mono);color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+.tmap-items{
+  display:flex;flex-wrap:wrap;gap:5px;padding:2px 13px 13px 39px;
+  border-top:1px solid var(--line);padding-top:11px;
+}
+@media(max-width:700px){
+  .tmap-head{grid-template-columns:14px 1fr 60px}
+  .tmap-head .bar-track{display:none}
+  .tmap-items{padding-left:13px}
+}
+
+/* ---------- aba Volume ---------- */
+.vol-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 14px}
+.vs{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px}
+.vs .l{font-size:11px;color:var(--ink-3)}
+.vs .v{font-size:26px;font-weight:600;letter-spacing:-.02em;margin-top:5px;line-height:1;font-variant-numeric:tabular-nums}
+.vs .s{font-size:11px;color:var(--ink-3);margin-top:3px}
+.vol-tbl .rk{color:var(--ink-3);font-size:11px;width:44px}
+.vol-tbl tbody tr:hover{background:#1c1a19}
+.vol-tbl .pill{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+
+/* ---------- aba Conversacional ---------- */
+.conv-banner{margin-bottom:14px}
+.cb-dist{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.cbi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;position:relative;overflow:hidden}
+.cbi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--line-2)}
+.cbi.good::before{background:#0ca30c}
+.cbi.warn::before{background:#fab219}
+.cbi.crit::before{background:#d03b3b}
+.cbi .n{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.cbi .l{font-size:12px;color:var(--ink-2);margin-top:4px;font-weight:600}
+.cbi .p{font-size:11px;color:var(--ink-3);margin-top:3px}
+
+
+/* ---------- TO BE ----------
+   O TO BE lê outro arquivo, então tem cor própria na barra — como o entorno,
+   ela fica de fora da escala categórica dos componentes, que é de dado. */
+.tab.tobe{color:#7fc7d3}
+.tab.tobe:hover{color:#a8dbe4}
+.tab.tobe[aria-selected="true"]{color:#dff4f8;border-bottom-color:var(--c-tobe)}
+.tab.tobe[aria-selected="true"] .gn{background:#14525c;color:#dff4f8}
+.subrow.tobe .subtab[aria-selected="true"]{background:#13232a;border-color:#2b5a66;color:#dff4f8}
+.subrow.tobe .subtab[aria-selected="true"] .n{background:#14525c;color:#dff4f8}
+.tab.tocreate{color:#7fcfae}
+.tab.tocreate:hover{color:#a8e2c8}
+.tab.tocreate[aria-selected="true"]{color:#ddf6ea;border-bottom-color:var(--c-tocreate)}
+.tab.tocreate[aria-selected="true"] .gn{background:#145c40;color:#ddf6ea}
+
+/* barra de contexto: qual arquivo do TO BE está aberto, sobre qual AS IS */
+.tb-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--line);border-left:2px solid var(--c-tobe);
+  border-radius:var(--r);padding:9px 12px;margin:22px 0 0;
+}
+.tb-bar .l{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--c-tobe);font-weight:600}
+.tb-bar code{font:12px var(--mono);background:var(--surface-3);padding:2px 7px;border-radius:5px;color:var(--ink-2)}
+.tb-bar .m{font-size:11.5px;color:var(--ink-3);margin-left:auto}
+.tb-bar .m b{color:var(--ink-2);font-weight:600}
+.tb-bar .btn{flex:none}
+
+.tb-pick{max-width:640px}
+.tb-drop{padding:18px;margin-top:4px}
+.tb-drop .hint{margin-top:9px;font-size:11.5px;color:var(--ink-3)}
+.tb-drop .hint b{color:var(--ink-2);font-weight:600}
+
+.hero.tb{border-left:2px solid var(--c-tobe)}
+.tb-bar.tc{border-left-color:var(--c-tocreate)}
+.tb-bar.tc .l{color:var(--c-tocreate)}
+.hero.tb.tc{border-left-color:var(--c-tocreate)}
+.hero.tb .val .to{color:var(--c-tobe)}
+.tile.tb .lbl .dot{border-radius:50%}
+
+/* o de-para, lado a lado: o que existe hoje e no que vira */
+.tb-flow{
+  display:grid;grid-template-columns:1fr auto 1.25fr;gap:12px;align-items:stretch;
+  background:#161514;border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;margin-bottom:11px;
+}
+.tb-side{min-width:0}
+.tb-side .l{
+  font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px;
+}
+.tb-side .m{font-size:11.5px;color:var(--ink-3);margin-top:5px;line-height:1.55}
+.tb-side .m code{font:11px var(--mono);background:var(--surface-3);padding:1px 5px;border-radius:4px}
+.tb-arrow{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--c-tobe);padding:0 4px;
+}
+.tb-arrow b{font-size:12px;font-variant-numeric:tabular-nums}
+.tb-nv{
+  border-left:2px solid var(--line-2);padding:0 0 0 10px;margin-bottom:9px;
+}
+.tb-nv:last-child{margin-bottom:0}
+.tb-nv .nm{display:block;font-size:13px;font-weight:600;margin-top:4px;line-height:1.4}
+.tb-nv .m{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.tb-nv .m code{font:11px var(--mono);background:var(--surface-3);padding:1px 5px;border-radius:4px}
+@media(max-width:820px){
+  .tb-flow{grid-template-columns:1fr}
+  .tb-arrow{flex-direction:row;justify-content:flex-start}
+  .tb-arrow svg{transform:rotate(90deg)}
+}
+
+/* blocos dentro de um item novo */
+.tb-blk{margin-top:12px}
+.tb-blk-h{
+  display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-3);margin-bottom:7px;
+}
+.tb-blk-h .n{
+  font:10.5px/1 var(--mono);background:var(--surface-3);padding:3px 5px;border-radius:5px;
+  color:var(--ink-3);letter-spacing:0;
+}
+.flag.new{color:var(--c-tobe);border-color:#2b5a66;background:#13232a}
+
+/* filtro vindo dos contadores da visão geral do TO BE */
+.tb-chips{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tb-chip{
+  display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#dff4f8;
+  background:#13232a;border:1px solid #2b5a66;border-radius:7px;padding:4px 10px;cursor:pointer;
+}
+.tb-chip:hover{background:#172c34}
+.tb-chip b{color:var(--c-tobe)}
+.tb-chips .m{font-size:11.5px;color:var(--ink-3)}
+
+/* itens que não entraram no arquivo */
+.tb-pend{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.tb-pend-row{
+  background:var(--surface);border:1px solid var(--line);border-left:2px solid var(--warning);
+  border-radius:var(--r);padding:9px 12px;
+}
+.tb-pend-row .nm{font-size:13px;font-weight:500}
+.tb-pend-row .m{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.tb-src{font-size:11.5px;color:var(--ink-3);line-height:1.6;margin:18px 0 0;max-width:820px}
+
+
+/* complexidade de hoje → no TO BE, no cabeçalho do card */
+.cx-flow{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.cx-flow .ar{color:var(--ink-3);font-size:12px}
+.tb-side .cxl{margin-top:6px}
+.tb-nv .stat{vertical-align:1px}
+
+/* tabelas de task dentro da linha da tabela de destino */
+.tmap-grp{
+  display:flex;align-items:center;gap:7px;font-size:10.5px;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-3);margin:2px 0 7px;width:100%;
+}
+.tmap-grp:not(:first-child){margin-top:13px}
+.tmap-grp .n{
+  font:10.5px/1 var(--mono);background:var(--surface-3);padding:3px 5px;border-radius:5px;letter-spacing:0;
+}
+.tmap-head .tk{
+  font:10.5px/1 var(--mono);color:var(--ink-3);min-width:56px;text-align:right;white-space:nowrap;
+}
+.ttbl td:first-child{white-space:nowrap}
+.ttbl .flag{margin-left:5px}
+
+/* área de baixo: só as tabelas relacionadas */
+.tmap-rel{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:11px 13px;margin-bottom:9px;
+}
+.tmap-rel-h{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.tmap-rel-h code{font:12px var(--mono);background:var(--surface-3);padding:2px 7px;border-radius:5px;color:var(--ink-2)}
+.tmap-rel-h .n{font-size:11px;color:var(--ink-3);margin-left:auto}
+
+
+/* as duas notas lado a lado no cabeçalho do card */
+.cx-par{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.stat.proc{font-size:10.5px;padding:2px 7px;opacity:.9}
+.stat.proc svg{opacity:.8}
+
+/* nota de processo no topo do bloco de flows */
+.proc-head{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:0 0 11px;margin-bottom:11px;border-bottom:1px solid var(--line);
+}
+.proc-head .m{font-size:11.5px;color:var(--ink-3);line-height:1.5}
+.proc-head .m b{color:var(--ink-2);font-weight:600}
+@media(max-width:560px){.cx-par{flex-direction:row;align-items:center}}
+
 @media print{
   header.top,.filters,.pager,#toast{display:none !important}
   body{background:#fff;color:#000}
-  .card,.chart,.tile,.hero{break-inside:avoid;border-color:#ccc}
+  .card,.chart,.tile,.hero,.portal,.vs,.cbi,.tmap-row,.tmap-rel,.tb-flow,.tb-pend-row{break-inside:avoid;border-color:#ccc}
+  .portals{grid-template-columns:1fr}
+  .env-scroll{max-height:none;overflow:visible}
   .grid{grid-template-columns:1fr}
 }
+
+/* ---------- código dos scripts ---------- */
+.codebox{margin:10px 0 4px;border:1px solid var(--line-2);border-radius:9px;overflow:hidden;background:#121211}
+.codebox .cb-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 12px;
+  background:var(--surface-2);border-bottom:1px solid var(--line);font-size:10.5px;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--ink-3);font-weight:600}
+.codebox pre{margin:0;padding:11px 13px;max-height:340px;overflow:auto;font:11.5px/1.55 var(--mono);color:#d7d5cc;
+  tab-size:2;white-space:pre}
+.codebox pre code{font:inherit;color:inherit}
+
+/* ---------- variáveis: alternar formulário / tabela ---------- */
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;margin:2px 0 12px}
+.seg button{padding:4px 13px;font-size:11.5px;color:var(--ink-3);background:var(--surface)}
+.seg button+button{border-left:1px solid var(--line-2)}
+.seg button.on{background:var(--surface-3);color:var(--ink);font-weight:600}
+.seg button:not(.on):hover{color:var(--ink)}
+
+/* ---------- o formulário ---------- */
+.fm{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.fm-stack{display:flex;flex-direction:column;gap:12px}
+.fm-across{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.fm-wide{grid-column:1/-1;min-width:0}
+.fm-cell{min-width:0}
+.fm-split{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:12px 16px}
+.fm-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (max-width:720px){.fm-across,.fm-split{grid-template-columns:1fr}}
+
+.fm-f.dim{opacity:.5}
+.fm-q{font-size:12.5px;color:var(--ink);margin-bottom:5px;line-height:1.35;word-break:break-word}
+.fm-q.fm-row{display:flex;align-items:center;gap:7px;margin-bottom:0}
+.fm-req{color:#e66767;margin-right:4px}
+.fm-in{height:30px;border:1px solid var(--line-2);border-radius:6px;background:var(--plane);position:relative;
+  font-size:11px;color:var(--ink-3);display:flex;align-items:center;padding:0 10px}
+.fm-in.fm-ta{height:62px;align-items:flex-start;padding-top:6px}
+.fm-sel i,.fm-ref i{position:absolute;right:10px;top:50%;width:6px;height:6px;margin-top:-5px;
+  border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);transform:rotate(45deg)}
+.fm-ref{border-style:dashed}
+.fm-att{border-style:dashed;color:var(--c-var)}
+.fm-box{width:14px;height:14px;border:1.5px solid var(--ink-3);border-radius:3px;flex:none}
+.fm-rad{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--ink-2)}
+.fm-rad span{display:flex;align-items:center;gap:7px}
+.fm-rad i{width:12px;height:12px;border:1.5px solid var(--ink-3);border-radius:50%;flex:none}
+.fm-lbl{border-left:2px solid var(--line-2);padding-left:10px}
+.fm-lbl .fm-q{color:var(--ink-2);font-style:italic}
+.fm-m{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:4px;font-size:10px;color:var(--ink-3)}
+.fm-m code{font-family:var(--mono);color:var(--ink-3)}
+
+.fm-break{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.fm-break::before,.fm-break::after{content:"";flex:1;height:0;border-top:1px solid var(--line-2)}
+
+.fm-cont{border:1px dashed var(--c-var);border-radius:9px;padding:10px 12px 12px;background:rgba(57,135,229,.04)}
+.fm-ch,.fm-sh{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:10.5px;color:var(--ink-3)}
+.fm-ch span{text-transform:uppercase;letter-spacing:.06em;color:var(--c-var);font-weight:600}
+.fm-ch code{font-family:var(--mono)}
+.fm-ch em{font-style:normal;margin-left:auto}
+
+.fm-set{border:1px solid var(--c-vset);border-radius:9px;padding:10px 12px 12px;background:rgba(217,89,38,.04)}
+.fm-sh b{font-size:12.5px;color:var(--ink)}
+.fm-sh>span:first-of-type{text-transform:uppercase;letter-spacing:.06em;color:var(--c-vset);font-weight:600}
+.fm-sh .o{margin-left:auto}
+
+@media print{.codebox pre{max-height:none}.seg{display:none}}
+
+/* TO BE: o que a Virtual Agent pergunta no lugar do rótulo do formulário */
+.fm-va{display:flex;gap:7px;align-items:baseline;margin-top:4px;font-size:11px;color:var(--c-tobe);line-height:1.4}
+.fm-va span{font-size:9px;letter-spacing:.08em;font-weight:700;padding:0 5px;border:1px solid #2b5a66;border-radius:4px;background:#13232a;flex:none}
+
+/* ---------- modal (dialog nativo) ---------- */
+.dlg{width:min(440px,calc(100vw - 32px));padding:20px 22px;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line-2);border-radius:12px}
+.dlg::backdrop{background:rgba(0,0,0,.55)}
+.dlg h2{margin:0 0 6px;font-size:15px}
+.dlg-p{margin:0 0 14px;font-size:12px;line-height:1.45;color:var(--ink-3)}
+.dlg-op{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin-bottom:8px;cursor:pointer;
+  border:1px solid var(--line-2);border-radius:9px;background:var(--surface-2)}
+.dlg-op:hover{border-color:#4a4846}
+.dlg-op input{margin-top:2px}
+.dlg-op b{display:block;font-size:12.5px}
+.dlg-op small{display:block;margin-top:2px;font-size:11px;color:var(--ink-3);line-height:1.4}
+.dlg-bt{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}

@@ -1,0 +1,8 @@
+# os exports ficam na pasta file/ e não entram no repositório:
+# são grandes (dezenas de MB) e contêm o dado do cliente
+file/*.json
+file-to-be/*.json
+file-to-create/*.json
+
+# cópia com os dados embutidos, gerada só para conferir visual
+_preview.html

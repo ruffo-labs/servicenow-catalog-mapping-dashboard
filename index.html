@@ -8,20 +8,30 @@
 </head>
 <body>
 
-<!-- ============ ESTADO VAZIO / DROPZONE ============ -->
+<!-- ============ ABERTURA: escolher um JSON da pasta file/ ou importar ============ -->
 <div id="empty">
-  <div class="drop" id="drop">
-    <div class="mark">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6da7ec" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+  <div class="pick">
+    <div class="pick-head">
+      <div class="mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6da7ec" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+      </div>
+      <div>
+        <h1>Catalog Mapping</h1>
+        <p>Análise de itens de catálogo do ServiceNow</p>
+      </div>
     </div>
-    <h1>Catalog Mapping</h1>
-    <p>Análise de itens de catálogo do ServiceNow</p>
-    <button class="btn primary" id="pick">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
-      Carregar JSON da exportação
-    </button>
-    <input type="file" id="file" accept="application/json,.json" hidden>
-    <div class="hint">ou arraste o arquivo aqui &middot; tudo é processado no seu navegador, nada é enviado</div>
+
+    <!-- preenchido pelo JS: o que estiver na pasta file/ -->
+    <div id="lib"></div>
+
+    <div class="drop" id="drop">
+      <button class="btn primary" id="pick">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        Importar um JSON novo
+      </button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+      <div class="hint" id="dropHint">ou arraste o arquivo aqui</div>
+    </div>
   </div>
 </div>
 
@@ -43,7 +53,7 @@
         <div class="top-spacer"></div>
         <div class="search">
           <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
-          <input type="search" id="q" placeholder="Buscar item, variável, flow, script…" autocomplete="off">
+          <input type="search" id="q" placeholder="Buscar item, variável, flow, SLA, notificação, report…" autocomplete="off">
           <button class="clr hide" id="qClear" title="Limpar busca"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
         </div>
         <button class="btn sm" id="reload" title="Carregar outro arquivo">
@@ -51,13 +61,9 @@
           Trocar
         </button>
       </div>
-      <nav class="tabs" role="tablist">
-        <button class="tab" role="tab" data-view="overview" aria-selected="true">Visão geral</button>
-        <button class="tab" role="tab" data-view="itens" aria-selected="false">Itens de catálogo <span class="n" id="tabN1">0</span></button>
-        <button class="tab" role="tab" data-view="vsets" aria-selected="false">Variable Sets <span class="n" id="tabN2">0</span></button>
-        <button class="tab" role="tab" data-view="flows" aria-selected="false">Flows <span class="n" id="tabN4">0</span></button>
-        <button class="tab" role="tab" data-view="crit" aria-selected="false">User Criteria <span class="n" id="tabN3">0</span></button>
-      </nav>
+      <!-- os dois níveis de navegação são montados pelo JS (VIEWS / GRUPOS em app.js) -->
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Seções"></nav>
+      <nav class="subtabs" id="subtabs" role="tablist" aria-label="Abas da seção"></nav>
     </div>
   </header>
 
@@ -68,6 +74,40 @@
     <div class="pager" id="pager"></div>
   </main>
 </div>
+
+<!-- o segundo arquivo (TO BE) é importado de dentro da aba, não da tela de abertura -->
+<input type="file" id="file2" accept="application/json,.json" hidden>
+
+<!-- modal do "Gerar arquivo para criar": <dialog> nativo, o Esc fecha -->
+<dialog id="dlgCriar" class="dlg" aria-labelledby="dlgCriarT">
+  <h2 id="dlgCriarT">Gerar arquivo para criar</h2>
+  <p class="dlg-p">Marcado, o registro é mantido com o sys_id e as referências. Desmarcado, é limpo
+    como o resto: sem sys_id, com {nome} no lugar do id citado.</p>
+  <label class="dlg-op">
+    <input type="checkbox" id="opVset" checked>
+    <span><b>Manter Variable Set</b>
+      <small>Os sets saem intactos e o link do item aponta para o sys_id do set.</small></span>
+  </label>
+  <label class="dlg-op">
+    <input type="checkbox" id="opOfertas" checked>
+    <span><b>Manter Service Offerings</b>
+      <small>As ofertas, o SLA e o grupo saem com os sys_ids de hoje.</small></span>
+  </label>
+  <label class="dlg-op">
+    <input type="checkbox" id="opDisp" checked>
+    <span><b>Manter Catalog Available For</b>
+      <small>A lista de quem pode ver o item sai com todas as referências.</small></span>
+  </label>
+  <label class="dlg-op">
+    <input type="checkbox" id="opNaoDisp" checked>
+    <span><b>Manter Catalog Not Available For</b>
+      <small>A lista de quem não pode ver o item sai com todas as referências.</small></span>
+  </label>
+  <div class="dlg-bt">
+    <button class="btn" data-act="criar-cancela">Cancelar</button>
+    <button class="btn primary" data-act="criar-ok">Confirmar</button>
+  </div>
+</dialog>
 
 <div id="toast"></div>
 <script src="app.js"></script>
