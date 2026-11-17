@@ -1,0 +1,608 @@
+{
+ "natura": {
+  "itens": 248,
+  "vsets": 150,
+  "flows": 267,
+  "totals": "873e7f1687deec39",
+  "complexidade": "0f4deb3b1b714e92",
+  "xlAsIs": [
+   {
+    "nome": "Itens",
+    "linhas": 3396,
+    "hash": "095dc08ae45ca5d3"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 934,
+    "hash": "280c98c1376ed399"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 384,
+    "hash": "8abca63fce8e4fa0"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 2450,
+    "hash": "a1c8ec7acc03f73e"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 6349,
+    "hash": "c84c6fb7dffaa451"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 2114,
+    "hash": "9c6a845e77d33d69"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 691,
+    "hash": "a9e763b3e133be1f"
+   }
+  ],
+  "complexidadeAmostra": [
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ],
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ],
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ]
+  ],
+  "tobe": {
+   "itens": 248,
+   "novos": 306
+  },
+  "criar": "9081a79f2c127c45",
+  "xlCriar": [
+   {
+    "nome": "Itens",
+    "linhas": 1928,
+    "hash": "7b0a25b4541b47eb"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 510,
+    "hash": "17f9767332acdf33"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 363,
+    "hash": "4f4f14882292a0ab"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 1437,
+    "hash": "cc8c57bf9734fc1a"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 3450,
+    "hash": "194e1280441afdb8"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 1399,
+    "hash": "622868912016342c"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 423,
+    "hash": "3a564871043ce959"
+   },
+   {
+    "nome": "Análise Humana",
+    "linhas": 74,
+    "hash": "bc95b94d2becf6f2"
+   }
+  ],
+  "xlComparar": [
+   {
+    "nome": "De-Para Itens",
+    "linhas": 306,
+    "hash": "06759074f300748c"
+   },
+   {
+    "nome": "De-Para Service Offering",
+    "linhas": 0,
+    "hash": "a7e87f77944b95b3"
+   },
+   {
+    "nome": "Itens",
+    "linhas": 3106,
+    "hash": "77b7ba528282946c"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 934,
+    "hash": "4ec4c617bc9e3e49"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 466,
+    "hash": "180197583328ffd4"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 2228,
+    "hash": "3d66a00a8cdd0f48"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 5522,
+    "hash": "9ef9ebefef30a342"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 1999,
+    "hash": "6d9fa0487acfd7ea"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 423,
+    "hash": "ee2fb9bed1601788"
+   }
+  ],
+  "xlAsIsComTobe": [
+   {
+    "nome": "Itens",
+    "linhas": 3396,
+    "hash": "095dc08ae45ca5d3"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 934,
+    "hash": "280c98c1376ed399"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 384,
+    "hash": "8abca63fce8e4fa0"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 2450,
+    "hash": "a1c8ec7acc03f73e"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 6349,
+    "hash": "c84c6fb7dffaa451"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 2114,
+    "hash": "9c6a845e77d33d69"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 691,
+    "hash": "a9e763b3e133be1f"
+   }
+  ],
+  "xlsxBytes": 14047916
+ },
+ "afya": {
+  "itens": 122,
+  "vsets": 1,
+  "flows": 0,
+  "totals": "800eacbe972254b1",
+  "complexidade": "2d0611def970c28f",
+  "xlAsIs": [
+   {
+    "nome": "Itens",
+    "linhas": 1547,
+    "hash": "94693a4aeec291e8"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 6,
+    "hash": "7e37ff3510349182"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 122,
+    "hash": "00d47ecb9312fdc5"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 117,
+    "hash": "4abf66d72352a63e"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 353,
+    "hash": "e0bf07503cc40899"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 122,
+    "hash": "848a3ce3d1483b65"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 0,
+    "hash": "82747594decafbae"
+   }
+  ],
+  "complexidadeAmostra": [
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ],
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ],
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ]
+  ],
+  "tobe": {
+   "itens": 122,
+   "novos": 205
+  },
+  "criar": "5714b9aadca09c7c",
+  "xlCriar": [
+   {
+    "nome": "Itens",
+    "linhas": 1912,
+    "hash": "d857dea288b30d59"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 6,
+    "hash": "7e37ff3510349182"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 205,
+    "hash": "309740425cff66be"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 0,
+    "hash": "d29356a7cfe310a1"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 0,
+    "hash": "f8682527bf4c29f5"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 205,
+    "hash": "3bc15396e8eeae15"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 0,
+    "hash": "82747594decafbae"
+   },
+   {
+    "nome": "Análise Humana",
+    "linhas": 0,
+    "hash": "0f120e965b28f66a"
+   }
+  ],
+  "xlComparar": [
+   {
+    "nome": "De-Para Itens",
+    "linhas": 205,
+    "hash": "2c5ccfa90f04b0c6"
+   },
+   {
+    "nome": "De-Para Service Offering",
+    "linhas": 597,
+    "hash": "94d451a117ba00f2"
+   },
+   {
+    "nome": "Itens",
+    "linhas": 1912,
+    "hash": "6db85ab6e454b768"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 6,
+    "hash": "6b7535b4c57d8364"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 205,
+    "hash": "359506e035679c21"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 0,
+    "hash": "d29356a7cfe310a1"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 0,
+    "hash": "f8682527bf4c29f5"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 205,
+    "hash": "a2749952285c801d"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 0,
+    "hash": "82747594decafbae"
+   }
+  ],
+  "xlAsIsComTobe": [
+   {
+    "nome": "Itens",
+    "linhas": 1547,
+    "hash": "94693a4aeec291e8"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 6,
+    "hash": "7e37ff3510349182"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 122,
+    "hash": "00d47ecb9312fdc5"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 117,
+    "hash": "4abf66d72352a63e"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 353,
+    "hash": "e0bf07503cc40899"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 122,
+    "hash": "848a3ce3d1483b65"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 0,
+    "hash": "82747594decafbae"
+   }
+  ],
+  "xlsxBytes": 1465219
+ },
+ "assai": {
+  "itens": 138,
+  "vsets": 104,
+  "flows": 42,
+  "totals": "d589ed6707b2d30f",
+  "complexidade": "66a0fdd8960a6d34",
+  "xlAsIs": [
+   {
+    "nome": "Itens",
+    "linhas": 3730,
+    "hash": "4e74dddef14424f0"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 431,
+    "hash": "c7ae9cc87c59452d"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 684,
+    "hash": "3a0f237b94723fbb"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 3176,
+    "hash": "d0e0a81823d4eec5"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 6066,
+    "hash": "de68b3ee7b8e3b85"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 1775,
+    "hash": "edc02dcc5229b226"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 138,
+    "hash": "45206b9ecdbe52dd"
+   }
+  ],
+  "complexidadeAmostra": [
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ],
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ],
+   [
+    "score",
+    "level",
+    "parts",
+    "triggers",
+    "ajaxOwn",
+    "macroAll"
+   ]
+  ],
+  "tobe": {
+   "itens": 128,
+   "novos": 171
+  },
+  "criar": "866a9391c39a1968",
+  "xlCriar": [
+   {
+    "nome": "Itens",
+    "linhas": 2702,
+    "hash": "9c7b0b23bb6cbbec"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 352,
+    "hash": "9b859d6f7118d0d0"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 790,
+    "hash": "05760635225c3d62"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 2504,
+    "hash": "db8b529a9c42e2c7"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 5403,
+    "hash": "c682ff5d0662b204"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 2344,
+    "hash": "af6020cf58e84edc"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 32,
+    "hash": "958de262dc35519a"
+   },
+   {
+    "nome": "Análise Humana",
+    "linhas": 0,
+    "hash": "0f120e965b28f66a"
+   }
+  ],
+  "xlComparar": [
+   {
+    "nome": "De-Para Itens",
+    "linhas": 171,
+    "hash": "f956e67d14d4b4d4"
+   },
+   {
+    "nome": "De-Para Service Offering",
+    "linhas": 580,
+    "hash": "f20f333397369ac9"
+   },
+   {
+    "nome": "Itens",
+    "linhas": 2702,
+    "hash": "cdd6b79c479bff82"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 352,
+    "hash": "4048e603a57e49b6"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 790,
+    "hash": "06fd88877e0b1720"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 2364,
+    "hash": "177cae5cf640980f"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 5113,
+    "hash": "684837a897123db9"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 2084,
+    "hash": "2fac9de024e73769"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 32,
+    "hash": "05dec1a2df1f42fd"
+   }
+  ],
+  "xlAsIsComTobe": [
+   {
+    "nome": "Itens",
+    "linhas": 3730,
+    "hash": "4e74dddef14424f0"
+   },
+   {
+    "nome": "Variable Sets",
+    "linhas": 431,
+    "hash": "c7ae9cc87c59452d"
+   },
+   {
+    "nome": "Variable Sets por Item",
+    "linhas": 684,
+    "hash": "3a0f237b94723fbb"
+   },
+   {
+    "nome": "UI Policies",
+    "linhas": 3176,
+    "hash": "d0e0a81823d4eec5"
+   },
+   {
+    "nome": "Ações de UI Policy",
+    "linhas": 6066,
+    "hash": "de68b3ee7b8e3b85"
+   },
+   {
+    "nome": "Client Scripts",
+    "linhas": 1775,
+    "hash": "edc02dcc5229b226"
+   },
+   {
+    "nome": "Flows",
+    "linhas": 138,
+    "hash": "45206b9ecdbe52dd"
+   }
+  ],
+  "xlsxBytes": 13430417
+ }
+}
