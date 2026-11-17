@@ -37,7 +37,7 @@ export async function exportarExcel(F: any) {
 }
 
 let gerando = false;
-/** "Gerar arquivo para criar": com servidor o arquivo vai para file-to-create/; sem
+/** "Gerar arquivo para criar": com servidor o arquivo fica na conta do usuário; sem
     servidor (ou se a gravação falhar) cai para o download — ninguém fica sem. */
 export async function gerarParaCriar(op: Record<string, boolean>) {
   if (!S.tobe || gerando) return;
@@ -51,10 +51,10 @@ export async function gerarParaCriar(op: Record<string, boolean>) {
     const quanto = fmt(obj.itens.length) + ' itens';
     try {
       const final = await guardar('create', nome, text);
-      toast(quanto + ' em ' + rotulo('create') + final);
+      toast(quanto + ' guardados em ' + rotulo('create') + ': ' + final);
       return;
     } catch (e: any) {
-      toast('Não gravei na pasta: ' + (e?.message || 'erro') + ' — vou baixar.');
+      toast('Não guardei na conta: ' + (e?.message || 'erro') + ' — vou baixar.');
     }
     baixar(nome, new Blob([text], { type: 'application/json' }));
     toast(quanto + ' — baixado como ' + nome);

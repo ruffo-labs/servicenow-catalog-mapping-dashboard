@@ -15,6 +15,7 @@ import { VariableSets } from './pages/VariableSets';
 import { Volume } from './pages/Volume';
 import { Overview } from './pages/Overview';
 import { Portais } from './pages/Portais';
+import { Sessao } from './Sessao';
 import { Toast } from './ui/toast';
 import { ABAS, COM_BUSCA } from './views';
 
@@ -40,7 +41,7 @@ const PORTADAS: Record<string, ReactElement> = {
 
 export function App() {
   return (
-    <>
+    <Sessao>
       <Routes>
         <Route path="/" element={<Escolha balde="file" />} />
         <Route element={<Layout />}>
@@ -54,6 +55,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toast />
-    </>
+    </Sessao>
   );
 }

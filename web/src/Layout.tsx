@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { carregado, useCatalogo } from './store';
+import { useUsuario } from './Sessao';
 import { ABAS, COM_BUSCA, GRUPOS, abaDaRota, daAba, grupoDaRota } from './views';
 
 /* A busca vale para a aba em que você está e mora na URL (?q=). Atalhos: / foca, Esc limpa. */
@@ -44,6 +45,7 @@ function Busca() {
 
 export function Layout() {
   const S = useCatalogo();
+  const { usuario, sair } = useUsuario();
   const { pathname } = useLocation();
   const nav = useNavigate();
   const grupo = grupoDaRota(pathname);
@@ -83,6 +85,7 @@ export function Layout() {
             <div className="top-spacer" />
             {aba && COM_BUSCA.has(aba) && <Busca />}
             <button className="btn sm" title="Carregar outro arquivo" onClick={() => nav('/')}>Trocar</button>
+            <button className="btn sm" title={'Sair (' + usuario.email + ')'} onClick={sair}>Sair</button>
           </div>
 
           <nav className="tabs" role="tablist" aria-label="Seções">

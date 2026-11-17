@@ -74,10 +74,10 @@ TO BE recusando arquivo errado, TO BE de 306 itens liberando o TO CREATE, sem er
 console. `tsc` e `npm test` limpos.
 
 **Rodar o app novo:** `npm install` (uma vez) e `npm run dev`, ambos em `web/`. O
-script `scripts/dev.mjs` sobe o `../server.js` (porta 8080, é ele que lista e grava
-os arquivos) e o Vite (http://localhost:5173, com proxy de `/api` e `/file*` para a
-8080); Ctrl+C derruba os dois. `npm run dev:web` sobe só o Vite. O app legado
-continua em http://localhost:8080.
+script `scripts/dev.mjs` sobe o `../server/index.js` (porta 8080: login e arquivos por
+dono) e o Vite (http://localhost:5173, com proxy de `/api` para a 8080); Ctrl+C derruba
+os dois. `npm run dev:web` sobe só o Vite. Na primeira vez, crie a conta na tela de
+login. O app legado: `node server.js` (ver "Backend").
 
 **Passo 3, abas portadas — todas.** Para acrescentar uma aba: uma entrada em `ABAS`/`GRUPOS`
 (`views.ts`) e o componente em `PORTADAS` no `App.tsx`:
@@ -204,8 +204,31 @@ está em *Pendências da migração*.
 - **Legado:** `index.html`, `app.js` e `styles.css` na raiz continuam de pé como régua. Só
   devem sair depois de alguém olhar o app novo.
 
-**Próximo passo:** (4) `server.js` → backend com usuário e arquivos por dono,
-compartilhamento, e servir `web/dist`.
+### Backend (`server/index.js`)
+
+Substitui o `server.js` para o app novo. Só Node (>= 22): SQLite embutido
+(`node:sqlite`), scrypt e sessão por cookie.
+
+- **Usuário:** e-mail + senha (mín. 8), cookie `sid` HttpOnly/SameSite=Lax, sessão de 30
+  dias, 10 falhas de senha por e-mail+IP em 15 min travam o login. Cadastro aberto; com
+  `CONVITE=<código>` no ambiente, o cadastro exige o código.
+- **Dono:** os JSON ficam em `data/arquivos/<id>.json`, o banco (`data/catalogo.db`) diz de
+  quem é e com quem foi compartilhado. `data/` fica fora do git — é dado de cliente.
+  O primeiro cadastro herda `file/`, `file-to-be/` e `file-to-create/` (importa uma vez).
+- **Compartilhar:** o dono dá acesso de **leitura** por e-mail (botão na lista de
+  arquivos); o outro vê o arquivo marcado "de fulano". Só o dono apaga, compartilha ou
+  revoga. Arquivo alheio sem acesso responde 404, igual a id que não existe.
+- **Rotas:** `/api/auth/{registrar,entrar,sair}`, `/api/eu`, `GET /api/{files,tobe,tocreate}`
+  (lista), `PUT /api/{files,tobe,tocreate}/<nome>` (o balde vem da rota), `GET|DELETE
+  /api/arquivos/<id>`, `/api/arquivos/<id>/compartilhos`. Arquivo se abre por **id**, não
+  por nome (nomes repetem entre donos).
+- **Produção:** `npm run build` em `web/`, depois `node server/index.js` na raiz serve
+  `web/dist` (com fallback de rota do React). Atrás de HTTPS, `COOKIE_SECURE=1`.
+- O `server.js` da raiz e o app legado deixam de ser servidos pelo `npm run dev`; para
+  rodar o legado, `node server.js` em outra porta (`PORT=8081`).
+
+**Pendente do backend:** rodar atrás de HTTPS/proxy de verdade, recuperar senha, papel de
+admin, teste automatizado da API (hoje só testada com curl e no navegador).
 
 > **Retomando o projeto?** Leia, nesta ordem: *Arquivos*, *Como o app funciona por
 > dentro* e *Decisões e por quê*. A última seção é a mais importante — várias

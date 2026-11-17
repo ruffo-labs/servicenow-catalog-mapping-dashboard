@@ -6,3 +6,6 @@ file-to-create/*.json
 
 # cópia com os dados embutidos, gerada só para conferir visual
 _preview.html
+
+# backend: banco e arquivos dos usuarios
+data/

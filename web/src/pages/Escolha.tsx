@@ -3,10 +3,56 @@
    (embutida na seção dele). */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type Arquivo, type Balde, buscar, guardar, listar, rotulo } from '../api';
+import { type Arquivo, type Balde, apagar, buscar, compartilhadoCom, compartilhar, descompartilhar, guardar, listar, rotulo } from '../api';
 import { ErroDeArquivo } from '../core/utils';
 import { abrir } from '../store';
+import { useUsuario } from '../Sessao';
 import { quando, tam } from '../ui/formatos';
+
+/* Uma linha da lista. Nos arquivos meus: compartilhar (com quem, por e-mail) e apagar. */
+function Linha({ f, abrirArquivo, aoApagar }: { f: Arquivo; abrirArquivo: () => void; aoApagar: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  const [com, setCom] = useState<string[]>([]);
+  const [email, setEmail] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const recarregar = () => compartilhadoCom(f.id).then(l => setCom(l.map(x => x.email)), () => {});
+  const alternar = () => { setAberto(!aberto); setMsg(''); if (!aberto) recarregar(); };
+  const dar = async () => {
+    try { await compartilhar(f.id, email); setEmail(''); setMsg(''); recarregar(); }
+    catch (e: any) { setMsg(e.message); }
+  };
+  const tirar = (em: string) => descompartilhar(f.id, em).then(recarregar, e => setMsg(e.message));
+  const excluir = async () => {
+    if (!confirm('Apagar "' + f.name + '"? Quem recebeu o compartilhamento também perde o acesso.')) return;
+    try { await apagar(f.id); aoApagar(); } catch (e: any) { setMsg(e.message); }
+  };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'stretch' }}>
+        <button className="lib-row" style={{ flex: 1 }} title={'Abrir ' + f.name} onClick={abrirArquivo}>
+          <span className="nm">{f.name}{f.dono && <> · <i>de {f.dono}</i></>}</span>
+          <span className="mt">{quando(f.mtime)}</span>
+          <span className="sz">{tam(f.size)}</span>
+        </button>
+        {f.meu && <button className="btn sm" onClick={alternar} aria-expanded={aberto}>Compartilhar</button>}
+        {f.meu && <button className="btn sm" onClick={excluir} title="Apagar arquivo">Apagar</button>}
+      </div>
+      {aberto && (
+        <div className="lib-off" style={{ marginTop: 6 }}>
+          {com.length ? <>Compartilhado com: {com.map(em => (
+            <span key={em}> <b>{em}</b> <button className="btn sm" onClick={() => tirar(em)}>remover</button></span>))}</>
+            : 'Ninguém além de você vê este arquivo.'}
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+            <input className="btn" type="email" value={email} placeholder="e-mail de quem vai ver"
+              onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === 'Enter' && email && dar()} />
+            <button className="btn sm primary" disabled={!email} onClick={dar}>Compartilhar</button>
+          </div>
+          {msg && <div role="alert"><b>{msg}</b></div>}
+        </div>)}
+    </div>);
+}
 
 export function Escolha({ balde, embutida = false }: { balde: Balde; embutida?: boolean }) {
   const nav = useNavigate();
@@ -16,7 +62,9 @@ export function Escolha({ balde, embutida = false }: { balde: Balde; embutida?: 
   const [erro, setErro] = useState('');
   const [sobre, setSobre] = useState(false);
   const pasta = rotulo(balde);
+  const { usuario, sair } = useUsuario();
 
+  const recarregar = () => listar(balde).then(setArquivos);
   useEffect(() => {
     let vivo = true;
     setArquivos(undefined);
@@ -34,15 +82,15 @@ export function Escolha({ balde, embutida = false }: { balde: Balde; embutida?: 
     setErro('');
     if (gravar && arquivos) {
       guardar(balde, nome, texto).then(
-        n => console.info('Guardado em ' + pasta + n),
+        n => { console.info('Guardado em ' + pasta + ': ' + n); recarregar(); },
         e => console.warn('Não guardei na pasta: ' + e.message));
     }
     if (balde === 'file') nav('/visao-geral');
   }
 
-  async function daPasta(nome: string) {
-    try { usar(await buscar(balde, nome), nome, false); }
-    catch { setErro('Não consegui abrir ' + nome); }
+  async function daPasta(f: Arquivo) {
+    try { usar(await buscar(f.id), f.name, false); }
+    catch { setErro('Não consegui abrir ' + f.name); }
   }
 
   async function importar(f?: File) {
@@ -56,20 +104,15 @@ export function Escolha({ balde, embutida = false }: { balde: Balde; embutida?: 
     : arquivos === null ? (
       <div className="lib-off">
         <b>Não consegui falar com o servidor.</b>
-        Suba <code>node server.js</code> (e, no desenvolvimento, <code>npm run dev</code> em{' '}
+        Suba <code>node server/index.js</code> (ou, no desenvolvimento, <code>npm run dev</code> em{' '}
         <code>web/</code>). O botão abaixo continua funcionando.
       </div>)
     : !arquivos.length ? (
-      <div className="lib-off">A pasta <code>{pasta}</code> está vazia. Importe um JSON abaixo — ele fica guardado lá.</div>)
+      <div className="lib-off">Você ainda não guardou nenhum arquivo. Importe um JSON abaixo — ele fica guardado na sua conta.</div>)
     : (<>
-        <div className="lib-head">{arquivos.length} arquivo(s) em <code>{pasta}</code> · mais recente primeiro</div>
+        <div className="lib-head">{arquivos.length} arquivo(s) · {pasta} e os compartilhados com você · mais recente primeiro</div>
         <div className="lib">
-          {arquivos.map(f => (
-            <button key={f.name} className="lib-row" title={'Abrir ' + f.name} onClick={() => daPasta(f.name)}>
-              <span className="nm">{f.name}</span>
-              <span className="mt">{quando(f.mtime)}</span>
-              <span className="sz">{tam(f.size)}</span>
-            </button>))}
+          {arquivos.map(f => <Linha key={f.id} f={f} abrirArquivo={() => daPasta(f)} aoApagar={recarregar} />)}
         </div>
       </>);
 
@@ -88,6 +131,8 @@ export function Escolha({ balde, embutida = false }: { balde: Balde; embutida?: 
           </div>
         </div>)}
 
+      {!embutida && (
+        <div className="lib-head">{usuario.email} · <button className="btn sm" onClick={sair}>Sair</button></div>)}
       {lista}
       {erro && <div className="lib-off" role="alert"><b>{erro}</b></div>}
 
