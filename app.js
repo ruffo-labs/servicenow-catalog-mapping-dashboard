@@ -104,9 +104,10 @@ const S = {
   lastView:{ catalogo:'itens', entorno:'sla', estrutural:'tables', tobe:'tobeOv', tocreate:'tcOv' },
   /* TO BE: o segundo arquivo. null enquanto não for carregado — a seção existe
      desde o primeiro arquivo, mas o de-para só depois deste. */
-  tobe:null, tbLib:undefined, tbStatus:'', tbAcao:'', tbCx:'', tbSort:'vol',
+  tobe:null, tbLib:undefined, tbStatus:'', tbAcao:'', tbCx:'', tbMotivo:'', tbSort:'vol',
   q:'', cat:'', catalog:'', sort:'name',
   restr:'',
+  padrao:'',                  // filtro da aba Itens: padrão de set do cliente
   vsSort:'usage', vsType:'',
   flowTable:'', flowExec:'', flowLink:'', flowSort:'items',
   volWin:'last_12m', volSort:'vol', volMed:'',
@@ -140,7 +141,7 @@ function ingest(text, name) {
   S.view = 'overview'; S.tile = null; S.barOpen.clear(); S.vsType = '';
   S.lastView = { catalogo:'itens', entorno:'sla', estrutural:'tables', tobe:'tobeOv', tocreate:'tcOv' };
   S.tobe = null; S.tbLib = undefined;
-  S.tbStatus = ''; S.tbAcao = ''; S.tbCx = ''; S.tbSort = 'vol';
+  S.tbStatus = ''; S.tbAcao = ''; S.tbCx = ''; S.tbMotivo = ''; S.tbSort = 'vol';
   S.flowTable = ''; S.flowExec = ''; S.flowLink = ''; S.flowSort = 'items';
   S.volWin = 'last_12m'; S.volSort = 'vol'; S.volMed = '';
   S.convVer = ''; S.convCode = ''; S.convForm = ''; S.convSort = 'vol';
@@ -150,7 +151,7 @@ function ingest(text, name) {
   S.offStat = ''; S.offSla = ''; S.offAprov = ''; S.offSort = 'item';
   S.slaOff = ''; S.nOff = ''; S.rOff = '';
   S.page = 1; S.q = ''; S.cat = ''; S.catalog = ''; S.cx = '';
-  S.restr = '';
+  S.restr = ''; S.padrao = '';
   S.open.clear(); S.openSec.clear(); S.openSub.clear();
   $('#q').value = ''; $('#qClear').classList.add('hide');
   S.items = items;
@@ -396,6 +397,11 @@ function prepItem(i) {
   i._.cx = complexity(i);
   i._.cxp = processo(flows);
   prepVolConv(i);
+  /* padrões de variable set do cliente (ABI: "User data", "CSDM Data"): o
+     levantamento avalia e grava em set_standards. É avaliação contra a regra do
+     cliente, não campo da instância; export sem a chave não mostra nada. */
+  i._.padroes = arr(i.set_standards);
+  i._.foraPadrao = i._.padroes.filter(p => p.status === 'ausente' || p.status === 'variante');
 
   const bag = [
     i.name, i.sys_name, i._.cat, i._.catalog, i._.desc, i.table_name, i.sys_id,
@@ -1185,6 +1191,12 @@ function offChave(o) {
                : String(o.sys_id).toLowerCase();
 }
 
+/* O valor (1 = Operational / Installed, OOB) vale em qualquer idioma; o label
+   muda com o idioma da instância (Assaí em pt-BR, ABI em inglês). O label só
+   decide quando o arquivo não traz o valor (levantamento montado à mão). */
+const OPERACIONAL = new Set(['Operacional', 'Operational']);
+const INSTALADO = new Set(['Instalado', 'Installed']);
+
 /* Os campos derivados de uma oferta. Fica à parte porque o arquivo do TO BE
    traz o mesmo registro, e as duas telas precisam lê-lo igual. */
 function prepOffer(o) {
@@ -1199,8 +1211,8 @@ function prepOffer(o) {
     o._.crit = disp(o.u_user_criteria);
     /* "operacional" exige as duas coisas: o ServiceNow separa o ciclo de vida
        do registro (install_status) do estado de operação (operational_status) */
-    o._.ativa = o.operational_status_label === 'Operacional'
-             && o.install_status_label === 'Instalado';
+    o._.ativa = (o.operational_status === '1' || OPERACIONAL.has(o.operational_status_label))
+             && (o.install_status === '1' || INSTALADO.has(o.install_status_label));
     /* levantamento montado à mão traz só o nome: status em branco é "não
        informado", não "fora de operação" — contar como parada inflaria o alerta */
     o._.semStatus = !has(o.operational_status_label) && !has(o.install_status_label);
@@ -1514,6 +1526,55 @@ const ESTR_TILES = [
       : 'o export não traz conversacional' }
 ];
 
+/* Padrões de set do cliente. "ausente" é o ponto de atenção; "variante" é um
+   set customizado fazendo o papel do padrão (ex.: "User Data Tix", "Service Data"). */
+const PADRAO_ST = {
+  ausente:       { lbl: 'fora do padrão', cls: 'req' },
+  variante:      { lbl: 'variante',       cls: 'ro'  },
+  ok:            { lbl: 'no padrão',      cls: 'map' },
+  nao_se_aplica: { lbl: 'não se aplica',  cls: 'off' }
+};
+const PADRAO_COR = '#d03b3b';
+
+/* os padrões declarados no export, na ordem em que aparecem */
+function padroesDoExport() {
+  const m = new Map();
+  S.items.forEach(i => (i._.padroes || []).forEach(p => {
+    if (!m.has(p.id)) m.set(p.id, { id: p.id, set: p.standard_set || {}, n: {} });
+    const x = m.get(p.id);
+    x.n[p.status] = (x.n[p.status] || 0) + 1;
+  }));
+  return [...m.values()];
+}
+const padraoTitulo = p => (p.standard_set && p.standard_set.title) || p.id;
+const varTitulos = p => arr(p.variants).map(v => v.title || v.sys_id).join(', ');
+
+/* a marca curta do card e do detalhe */
+function padraoFlag(p) {
+  const t = padraoTitulo(p);
+  if (p.status === 'ausente')
+    return `<span class="flag req" title="O item não usa o variable set padrão &quot;${esc(t)}&quot; nem uma variante dele">sem ${esc(t)}</span>`;
+  if (p.status === 'variante')
+    return `<span class="flag ro" title="Usa um set customizado no lugar do padrão &quot;${esc(t)}&quot;">${esc(t)}: variante ${esc(varTitulos(p))}</span>`;
+  return '';
+}
+
+/* bloco do detalhe do item: o que vale para ele em cada padrão */
+function padroesNota(i) {
+  if (!i._.padroes.length) return '';
+  const linhas = i._.padroes.map(p => {
+    const st = PADRAO_ST[p.status] || { lbl: p.status, cls: 'off' };
+    const extra = [
+      p.status === 'ausente' ? 'o item não usa o set padrão nem uma variante' : '',
+      arr(p.variants).length ? 'variante: ' + varTitulos(p) : '',
+      arr(p.applies_because).length && p.status !== 'nao_se_aplica' ? 'vale porque: ' + arr(p.applies_because).join('; ') : ''
+    ].filter(Boolean).join(' · ');
+    return `<div style="margin-top:4px"><span class="flag ${st.cls}">${esc(st.lbl)}</span> <b>${esc(padraoTitulo(p))}</b>${extra ? ' <span class="ign">' + esc(extra) + '</span>' : ''}</div>`;
+  }).join('');
+  return `<div class="note${i._.foraPadrao.length ? ' alert' : ''}"><div class="t">Padrões de variable set do cliente${
+    i._.foraPadrao.length ? ' — ponto de atenção' : ''}</div>${linhas}</div>`;
+}
+
 const CARET = '<svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
 function renderOverview() {
@@ -1541,6 +1602,20 @@ function renderOverview() {
       <div class="val">${fmt(t.val(T))}</div>
       <div class="sub">${esc(t.sub(T))}</div>
     </button>`).join('');
+
+  const padroes = padroesDoExport();
+  const padraoTiles = padroes.map(p => {
+    const aplica = S.items.length - (p.n.nao_se_aplica || 0);
+    return `<button class="tile" style="--tc:${PADRAO_COR}" data-act="tile" data-k="std:${esc(p.id)}"
+      aria-pressed="${S.tile === 'std:' + p.id}" title="Ver os itens fora do padrão">
+      ${CARET}
+      <div class="lbl"><span class="dot"></span>Sem ${esc(p.set.title || p.id)}</div>
+      <div class="val">${fmt(p.n.ausente || 0)}</div>
+      <div class="sub">${esc(fmt(p.n.variante || 0) + ' com variante · ' + fmt(p.n.ok || 0) + ' no padrão'
+        + (p.n.nao_se_aplica ? ' · vale para ' + fmt(aplica) + ' itens' : ''))}</div>
+    </button>`;
+  }).join('');
+  const padraoAberto = S.tile && S.tile.startsWith('std:');
 
   const byCat = new Map();
   S.items.forEach(i => {
@@ -1586,7 +1661,10 @@ function renderOverview() {
       ${catChart}
     </div>
     <div class="tiles">${tiles}</div>
-    ${S.tile ? tileDetail(S.tile) : ''}
+    ${S.tile && !padraoAberto ? tileDetail(S.tile) : ''}
+    ${padroes.length ? `<div class="ov-sub">Padrões do cliente — variable sets que o cliente definiu como padrão (avaliação do levantamento)</div>
+    <div class="tiles">${padraoTiles}</div>
+    ${padraoAberto ? tileDetail(S.tile) : ''}` : ''}
     <div class="ov-sub">Entorno — o que existe em volta dos itens, nas tabelas de caso</div>
     <div class="tiles">${envTiles}</div>
     <div class="ov-sub">Estrutural — destino, demanda e prontidão para a Virtual Agent</div>
@@ -1693,6 +1771,29 @@ function tileDetail(kind) {
       return drow(uc.name, users.length, itemPills(users),
         `${isTrue(uc.advanced) ? 'script avançado' : 'condições'} · ${isTrue(uc.active) ? 'ativo' : 'inativo'}`);
     }).join('');
+  }
+
+  else if (kind.startsWith('std:')) {
+    const id = kind.slice(4);
+    const daqui = S.items.map(i => ({ i, p: i._.padroes.find(p => p.id === id) })).filter(x => x.p);
+    const de = st => daqui.filter(x => x.p.status === st).map(x => x.i);
+    const t = daqui.length ? padraoTitulo(daqui[0].p) : id;
+    const aplica = daqui.filter(x => x.p.status !== 'nao_se_aplica').length;
+    title = `Padrão do cliente: variable set "${t}"`;
+    hint = `Vale para ${fmt(aplica)} de ${fmt(S.items.length)} itens. ${fmt(de('ausente').length)} não usam o set nem variante, `
+      + `${fmt(de('variante').length)} usam um set customizado no lugar e ${fmt(de('ok').length)} seguem o padrão. `
+      + 'Avaliação do levantamento contra a regra do cliente, não campo da instância.';
+    const porVariante = new Map();
+    daqui.filter(x => x.p.status === 'variante').forEach(x => {
+      const k = varTitulos(x.p) || '(sem nome)';
+      if (!porVariante.has(k)) porVariante.set(k, []);
+      porVariante.get(k).push(x.i);
+    });
+    rows = [
+      de('ausente').length ? drow('Fora do padrão', de('ausente').length, itemPills(de('ausente')), `não usam "${t}" nem variante`) : '',
+      ...[...porVariante].map(([v, its]) => drow('Variante: ' + v, its.length, itemPills(its), `no lugar de "${t}"`)),
+      de('ok').length ? drow('No padrão', de('ok').length, itemPills(de('ok')), `usam "${t}"`) : ''
+    ].join('');
   }
 
   return `<div class="detail">
@@ -2354,9 +2455,9 @@ function renderFilters(shown, totalN, unit) {
 
   // só reconstrói a barra quando algum controle muda; senão atualiza o contador
   // todo filtro novo precisa entrar aqui, senão o seletor não redesenha quando o valor muda por código
-  const sig = [S.view, S.cat, S.catalog, S.cx, S.restr, S.sort, S.vsSort, S.vsType,
+  const sig = [S.view, S.cat, S.catalog, S.cx, S.restr, S.padrao, S.sort, S.vsSort, S.vsType,
     S.flowTable, S.flowExec, S.flowLink, S.flowSort,
-    S.tbStatus, S.tbAcao, S.tbCx, S.tbSort,
+    S.tbStatus, S.tbAcao, S.tbCx, S.tbMotivo, S.tbSort,
     S.slaKind, S.slaTable, S.slaActive, S.slaLink, S.slaSort,
     S.nTable, S.nActive, S.nGen, S.nLink, S.nSort,
     S.rTable, S.rType, S.rLink, S.rSort,
@@ -2386,6 +2487,14 @@ function renderFilters(shown, totalN, unit) {
         ${['Alta', 'Média', 'Baixa'].map(l =>
           `<option value="${l}"${S.cx === l ? ' selected' : ''}>Complexidade ${l}</option>`).join('')}
       </select>
+      ${padroesDoExport().length ? `<select class="sel" data-f="padrao">
+        <option value="">Padrões do cliente: todos</option>
+        <option value="fora"${S.padrao === 'fora' ? ' selected' : ''}>Fora de algum padrão</option>
+        ${padroesDoExport().map(p => ['ausente', 'variante'].map(st => {
+          const v = st + ':' + p.id;
+          return `<option value="${esc(v)}"${S.padrao === v ? ' selected' : ''}>${st === 'ausente' ? 'Sem' : 'Variante de'} ${esc(p.set.title || p.id)} (${fmt(p.n[st] || 0)})</option>`;
+        }).join('')).join('')}
+      </select>` : ''}
       <select class="sel" data-f="restr">
         <option value="">Com e sem restrição</option>
         <option value="com"${S.restr === 'com' ? ' selected' : ''}>Só com restrição de acesso</option>
@@ -2422,6 +2531,7 @@ function renderFilters(shown, totalN, unit) {
         ${['Alta', 'Média', 'Baixa'].map(l =>
           `<option value="${l}"${S.tbCx === l ? ' selected' : ''}>Hoje é complexidade ${l}</option>`).join('')}
       </select>
+      ${motivoSelect()}
       <select class="sel" data-f="tbSort">
         <option value="vol"${S.tbSort === 'vol' ? ' selected' : ''}>Maior volume hoje (12 meses)</option>
         <option value="cx"${S.tbSort === 'cx' ? ' selected' : ''}>Mais complexos hoje</option>
@@ -3284,6 +3394,7 @@ function itemBody(i) {
   + (has(i.save_script) ? note('Script ao salvar', stripHtml(i.save_script)) : '');
 
   return `<div class="card-body">
+    ${(i._.padroes || []).length ? '<div class="sec-body" style="padding-top:12px">' + padroesNota(i) + '</div>' : ''}
     ${section(id, 'cx', CX_COLOR[i._.cx.level], 'Complexidade ' + i._.cx.level, i._.cx.score, cxSection(i))}
     ${section(id, 'map',   C.vars,  'Mapeamento e identificação', null, mapping)}
     ${section(id, 'vars',  C.vars,  'Variáveis do formulário', i._.n.vars,
@@ -3316,6 +3427,7 @@ function itemCard(i, q) {
         ${(i._.catalogs.length ? i._.catalogs : ['—']).map(c =>
           `<span class="pill svc" title="Service catalog">${ICON.svc}${esc(c)}</span>`).join('')}
         <span class="pill" title="Categoria">${ICON.tag}${esc(i._.cat || 'sem categoria')}</span>
+        ${(i._.foraPadrao || []).map(padraoFlag).join('')}
       </div>
       <div class="badges">
         ${badge(C.vars,  ['variável', 'variáveis'],   n.vars)}
@@ -3762,6 +3874,109 @@ const TB_AC = {
 };
 const tbAc = a => TB_AC[a] || { lbl: a || '—', cls: 'mute' };
 
+/* ---------- por que ficou em análise humana ----------
+   Vem de `itens[].classificacao_humana`, que o conversor grava com
+   scripts/classifica-analise-humana.js. Duas leituras:
+   - motivos: categorias tiradas do texto do motivo por regra fixa (um item
+     pode ter várias); `principal` é a primeira pela ordem de prioridade;
+   - componentes: o que o item tem no AS IS (MRVS, custom/macro/widget,
+     scripts sem VA Supported, onSubmit), contado no export.
+   Arquivo sem esse bloco: a seção simplesmente não aparece. */
+const MOT_COR = { destino: '#8a63d2', intencao: 'var(--warning)', logica: 'var(--critical)', dados: '#c77d2e', agravante: 'var(--muted, #888)' };
+const COMP = [
+  { k: 'mrvs',     lbl: 'Com MRVS (multi-row)',          sub: 'tabela de várias linhas no formulário', f: c => arr(c.mrvs).length > 0 },
+  { k: 'custom',   lbl: 'Com custom, macro ou widget',   sub: 'tipo 14/15/17, no item ou em set',      f: c => arr(c.custom).length > 0 },
+  { k: 'customIt', lbl: 'Custom no próprio item',        sub: 'não só o u_box_custom do User data',    f: c => (c.custom_no_item || 0) > 0 },
+  { k: 'semva',    lbl: 'Com script sem VA Supported',   sub: 'client script ativo, item ou set',      f: c => (c.sem_va || 0) > 0 },
+  { k: 'semvaIt',  lbl: 'Script sem VA no próprio item', sub: 'fora dos sets compartilhados',          f: c => (c.sem_va_no_item || 0) > 0 },
+  { k: 'onsubmit', lbl: 'Com onSubmit',                  sub: 'validação ou bloqueio no envio',        f: c => (c.onsubmit || 0) > 0 },
+  { k: 'vazio',    lbl: 'Sem nenhuma pergunta',          sub: 'nem no item nem nos sets',              f: c => !c.variaveis }
+];
+function motivoMeta() { return S.tobe && S.tobe.meta && S.tobe.meta.classificacao_humana || null; }
+function motivoCat(id) {
+  const m = motivoMeta();
+  return (m && arr(m.categorias).find(c => c.id === id)) || { id, lbl: id === 'outro' ? 'Outro (sem regra)' : id, grupo: '' };
+}
+function motivoLbl(id) { return motivoCat(id).lbl; }
+function motivoCurto(id) { const c = motivoCat(id); return c.curto || c.lbl; }
+function motivoBate(o, f) {
+  const c = o._.cls;
+  if (!c) return false;
+  const [tipo, id] = f.split(':');
+  if (tipo === 'p') return c.principal === id;
+  if (tipo === 'm') return arr(c.motivos).includes(id);
+  if (tipo === 'c') { const x = COMP.find(k => k.k === id); return !!(x && c.componentes && x.f(c.componentes)); }
+  return true;
+}
+function motivoSelect() {
+  const m = motivoMeta();
+  if (!m) return '';
+  const o = (v, t) => `<option value="${esc(v)}"${S.tbMotivo === v ? ' selected' : ''}>${esc(t)}</option>`;
+  const cats = arr(m.categorias);
+  return `<select class="sel" data-f="tbMotivo">
+    <option value="">Análise humana: qualquer motivo</option>
+    <optgroup label="Motivo principal">${cats.filter(c => (m.principal || {})[c.id]).map(c => o('p:' + c.id, c.lbl + ' (' + m.principal[c.id] + ')')).join('')}</optgroup>
+    <optgroup label="Tem o motivo (entre outros)">${cats.filter(c => c.itens).map(c => o('m:' + c.id, c.lbl + ' (' + c.itens + ')')).join('')}</optgroup>
+    <optgroup label="Tem o componente">${COMP.map(k => o('c:' + k.k, k.lbl)).join('')}</optgroup>
+  </select>`;
+}
+function motivoBloco(o) {
+  const c = o._.cls;
+  if (!c) return '';
+  const p = motivoCat(c.principal);
+  const outros = arr(c.motivos).filter(id => id !== c.principal);
+  const k = c.componentes;
+  const comp = k ? [
+    arr(k.mrvs).length ? `<b>MRVS:</b> ${esc(arr(k.mrvs).join(', '))}` : '',
+    arr(k.custom).length ? `<b>Custom/macro/widget:</b> ${esc(arr(k.custom).map(x => `${x.name} (${x.forma}${x.origem === 'item' ? ', no item' : ', set ' + x.origem})`).join(', '))}` : '',
+    `<b>Client scripts sem VA Supported:</b> ${fmt(k.sem_va || 0)} de ${fmt(k.client_scripts || 0)}${k.sem_va_no_item ? ' (' + fmt(k.sem_va_no_item) + ' no item)' : ''}`,
+    `<b>onSubmit:</b> ${fmt(k.onsubmit || 0)}`,
+    `<b>UI policies:</b> ${fmt(k.ui_policies || 0)}`,
+    `<b>Perguntas:</b> ${fmt(k.variaveis || 0)}`
+  ].filter(Boolean).join(' &middot; ') : '<span class="ign">item sem correspondência no AS IS</span>';
+  return `<div class="note"><div class="t">Classificação do motivo</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">
+      <span class="flag req" title="motivo principal, pela ordem de prioridade">${esc(p.lbl)}</span>
+      ${outros.map(id => `<span class="flag ro">${esc(motivoLbl(id))}</span>`).join('')}
+    </div>
+    <div style="font-size:12px;line-height:1.6">${comp}</div>
+  </div>`;
+}
+function motivoOverview() {
+  const m = motivoMeta();
+  if (!m) return '';
+  const hum = S.tobe.itens.filter(o => o._.cls);
+  if (!hum.length) return '';
+  const G = m.grupos || {};
+  const tile = (k, lbl, val, sub, cor, tip) => `<button class="tile tb" style="--tc:${cor}" data-act="tb-mot" data-k="${esc(k)}"
+      aria-pressed="${S.tbMotivo === k}" title="${esc((tip ? tip + ' — ' : '') + 'ver estes itens no de-para')}">
+    ${CARET}
+    <div class="lbl"><span class="dot"></span>${esc(lbl)}</div>
+    <div class="val">${fmt(val)}</div>
+    <div class="sub">${esc(sub)}</div>
+  </button>`;
+  const prin = Object.entries(m.principal || {}).sort((a, b) => b[1] - a[1])
+    .map(([id, n]) => { const c = motivoCat(id); return tile('p:' + id, c.curto || c.lbl, n, c.lbl, MOT_COR[c.grupo] || 'var(--critical)', G[c.grupo]); }).join('');
+  const rec = barChart('Motivos que se repetem',
+    'Quantos itens em análise humana citam cada motivo. Um item pode ter vários. Clique numa barra para ver quais.',
+    arr(m.categorias).filter(c => c.itens).map(c => ({
+      label: (c.curto || c.lbl) + (c.grupo === 'agravante' ? ' (agravante)' : ''), value: c.itens, unit: 'itens',
+      items: hum.filter(o => arr(o._.cls.motivos).includes(c.id)).map(o => o.name)
+    })), 0, textPills);
+  const comps = COMP.map(k => {
+    const n = hum.filter(o => o._.cls.componentes && k.f(o._.cls.componentes)).length;
+    return n ? tile('c:' + k.k, k.lbl, n, k.sub, 'var(--c-tobe)') : '';
+  }).join('');
+  return `<div class="ov-sub">Por que ficaram em análise humana &middot; ${fmt(hum.length)} itens</div>
+    <p style="margin:-4px 0 10px;font-size:12px;color:var(--muted, #8b949e)">Motivo principal: o primeiro motivo do item pela ordem de prioridade
+      (destino do item → lógica sem conversão → redesenho → cadastro → agravantes). Regra fixa sobre o texto do motivo,
+      em ${esc(m.script || 'classifica-analise-humana.js')}. Clique num tile para filtrar o de-para.</p>
+    <div class="tiles">${prin}</div>
+    <div style="margin-top:14px">${rec}</div>
+    <div class="ov-sub">O que esses itens têm (contado no AS IS)</div>
+    <div class="tiles">${comps}</div>`;
+}
+
 /* ---------- indexação ---------- */
 function prepTobe(o, oi) {
   const novos = arr(o.novos_itens);
@@ -3840,9 +4055,14 @@ function prepTobe(o, oi) {
       .map(l => ({ l, n: novos.filter(n => n._.cx.level === l).length }))
       .filter(x => x.n),
     ajustes: novos.reduce((a, n) => a + n._.ajustes, 0),
+    servicos: new Set(novos.flatMap(n => csdmServicos(n).map(a => a.nome))).size,
+    ofertasCsdm: novos.reduce((a, n) => a + csdmOfertas(n).length, 0),
+    derivAH: novos.filter(n => n.status_conversa === 'analise_humana').length,
     vol: base ? base._.vol : null,
+    cls: (o.classificacao_humana && typeof o.classificacao_humana === 'object') ? o.classificacao_humana : null,
     blob: [o.name, tbSt(o.status).lbl, o.motivo,
-      novos.map(n => `${n.name} ${n.short_description} ${n.table_name} ${arr(n.frases_exemplo).join(' ')} ${
+      o.classificacao_humana ? arr(o.classificacao_humana.motivos).map(motivoLbl).join(' ') : '',
+      novos.map(n => `${n.name} ${n.short_description} ${n.table_name} ${n.tema || ''} ${csdmOfertas(n).map(x => x.servico + ' ' + x.nome).join(' ')} ${arr(n.frases_exemplo).join(' ')} ${
         n._.ofertas.map(x => x.name + ' ' + (x.number || '')).join(' ')}`).join(' ')
     ].join(' ').toLowerCase()
   };
@@ -3919,7 +4139,7 @@ function ingestToBe(text, name) {
       noTop20: top20.filter(i => idsLote.has(i.sys_id)).length
     }
   };
-  S.tbStatus = ''; S.tbAcao = '';
+  S.tbStatus = ''; S.tbAcao = ''; S.tbMotivo = '';
   S.open.clear(); S.openSec.clear(); S.openSub.clear();
   return true;
 }
@@ -4079,6 +4299,61 @@ function tbOfertaBlock(n, scope) {
     + (lista.length > 1 || !fixa ? offTable(lista) : '');
 }
 
+/* ---------- modo CSDM ----------
+   Cada item novo atende um ou mais Serviços (cmdb_ci_service, a pergunta
+   "Application" do set CSDM Data), cada um com as suas Service Offerings.
+   No painel chamamos de "Serviço" para não confundir com o Application do CMDB. */
+const OF_ST = {
+  existente:  { lbl: 'Existente',  cls: 'good', cap: 'já existe e está ligada a um item' },
+  a_vincular: { lbl: 'A vincular', cls: 'warn', cap: 'provavelmente existe no CMDB; casar na leitura da instância' },
+  a_criar:    { lbl: 'A criar',    cls: 'mute', cap: 'proposta nova' }
+};
+const ofSt = s => OF_ST[s] || { lbl: s || '—', cls: 'mute', cap: '' };
+const BLQ_LBL = { custom_widget: 'Widget / custom', onsubmit: 'onSubmit', script_sem_va: 'Script sem VA Supported', mrvs: 'Multi-row variable set' };
+// critério da análise humana: código ou {outro: 'texto livre'} (formato aceito pelo validador)
+function critTxt(c) {
+  if (c == null || c === '') return '—';
+  if (typeof c !== 'object') return String(c);
+  if (c.outro != null) return `Outro: ${c.outro}`;
+  return Object.entries(c).map(([k, v]) => `${k}: ${v}`).join('; ');
+}
+function csdmServicos(n) { return arr(n.csdm && n.csdm.applications); }
+function csdmOfertas(n) { return csdmServicos(n).flatMap(a => arr(a.ofertas).map(o => ({ ...o, servico: a.nome }))); }
+
+function tbCsdmBlock(n) {
+  const sv = csdmServicos(n);
+  if (!sv.length) return '';
+  const rows = sv.map(a => arr(a.ofertas).map((o, k) => `<tr>
+      ${k === 0 ? `<td rowspan="${arr(a.ofertas).length}"><b>${esc(a.nome)}</b>${a.sys_id ? '<br>' + sysid(a.sys_id) : '<br><span class="ign">a casar no CMDB</span>'}</td>` : ''}
+      <td>${esc(o.nome)}${o.sys_id ? '<br>' + sysid(o.sys_id) : ''}</td>
+      <td><span class="stat ${ofSt(o.status).cls}" title="${esc(ofSt(o.status).cap)}">${esc(ofSt(o.status).lbl)}</span></td>
+      <td>${o.tipo_padrao ? esc(o.tipo_padrao) : '<span class="ign">específica</span>'}</td>
+      <td class="mono">${esc(o.origem || '')}</td>
+    </tr>`).join('')).join('');
+  return `<div class="tbl-scroll"><table class="tbl">
+    <thead><tr><th>Serviço</th><th>Service Offering</th><th>Status</th><th>Tipo padrão</th><th>De onde veio</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+function tbConversaBlock(n) {
+  if (!n.status_conversa) return '';
+  const st = tbSt(n.status_conversa);
+  const cod = arr(n.bloqueadores_codigo);
+  const proprios = cod.filter(b => b.origem !== 'set_padrao');
+  const doPadrao = cod.length - proprios.length;
+  const linhasCod = proprios.map(b => `<tr><td>${esc(BLQ_LBL[b.code] || b.code)}</td><td>${esc(b.onde || '')}</td><td>${esc(b.origem === 'set' ? 'variable set' : 'item')}</td><td>${esc(b.detalhe || '')}</td></tr>`).join('');
+  return kv([
+      ['Conversa', `<span class="stat ${st.cls}">${esc(st.lbl)}</span>`],
+      n.criterio ? ['Critério', esc(critTxt(n.criterio))] : null,
+      ['Bloqueadores do item', proprios.length ? fmt(proprios.length) : '<span class="ign">nenhum</span>'],
+      doPadrao ? ['Do set padrão', `${fmt(doPadrao)} <span class="ign">comuns a todos; resolvidos no set</span>`] : null,
+      arr(n.sets_padrao_adicionados).length ? ['Sets padrão', esc(arr(n.sets_padrao_adicionados).join(', '))] : null
+    ])
+    + (n.motivo_derivado ? note('Por que', n.motivo_derivado) : '')
+    + (arr(n.bloqueadores).length ? `<div class="cond-wrap"><div class="cl">Bloqueadores e notas (análise)</div>${textPills(arr(n.bloqueadores))}</div>` : '')
+    + (linhasCod ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Bloqueador (código)</th><th>Onde</th><th>Origem</th><th>Detalhe</th></tr></thead><tbody>${linhasCod}</tbody></table></div>` : '');
+}
+
 function tbNovoBody(n, scope) {
   const id = scope + '|' + (n.sys_id || n.name || '');
   const ident = kv([
@@ -4104,6 +4379,9 @@ function tbNovoBody(n, scope) {
 
   const u = understanding(n.script);
   return ident
+    + (has(n.tema) ? note('Tema', n.tema) : '')
+    + (n.status_conversa ? tbBlock('Conversa e bloqueadores', arr(n.bloqueadores_codigo).filter(b => b.origem !== 'set_padrao').length, tbConversaBlock(n)) : '')
+    + (csdmServicos(n).length ? tbBlock('CSDM: Serviços e Service Offerings', csdmServicos(n).length, tbCsdmBlock(n)) : '')
     + (has(n.short_description) ? note('Resumo ao usuário', n.short_description) : '')
     + (has(n.description) ? note('Descrição', stripHtml(n.description)) : '')
     + (n._.frases.length
@@ -4135,13 +4413,15 @@ function tbCard(o) {
 
   const secoes = o._.novos.map((n, k) => section(id, 'nv' + k,
     n.acao_item === 'criar' ? C.uip : (n.acao_item === 'alterar' ? C.vsets : C.env),
-    `${tbAc(n.acao_item).lbl.charAt(0).toUpperCase()}${tbAc(n.acao_item).lbl.slice(1)} — ${n.name || '(sem nome)'}`,
+    `${tbAc(n.acao_item).lbl.charAt(0).toUpperCase()}${tbAc(n.acao_item).lbl.slice(1)} — ${n.name || '(sem nome)'}${
+      n.status_conversa ? ' · ' + tbSt(n.status_conversa).lbl : ''}${csdmServicos(n).length ? ' · ' + csdmServicos(n).length + (csdmServicos(n).length > 1 ? ' serviços' : ' serviço') : ''}`,
     n.acao_item === 'manter' ? null : n._.vars.length,
     tbNovoBody(n, id + '|nv' + k))).join('');
 
   const body = `<div class="card-body">
     ${tbFlowStrip(o)}
     ${o.motivo ? note('Por que', o.motivo) : ''}
+    ${motivoBloco(o)}
     ${secoes}
     ${o._.naoUsadas.length
       ? section(id, 'nu', C.crit, 'Variáveis de hoje que não entram', o._.naoUsadas.length, tbNaoUsadas(o._.naoUsadas))
@@ -4176,6 +4456,9 @@ function tbCard(o) {
         ${badge(C.vsets, ['variable set', 'variable sets'], o._.vsetsDepois)}
         ${badge(C.crit,  ['variável descartada', 'variáveis descartadas'], o._.naoUsadas.length)}
         ${badge(C.flow,  ['flow a ajustar', 'flows a ajustar'], o._.ajustes)}
+        ${o._.servicos ? badge(C.vsets, ['serviço', 'serviços'], o._.servicos)
+          + badge(C.uip, ['service offering', 'service offerings'], o._.ofertasCsdm)
+          + badge(C.crit, ['item em análise humana', 'itens em análise humana'], o._.derivAH) : ''}
       </div>
     </button>
     ${open ? body : ''}
@@ -4191,6 +4474,7 @@ function tobeFiltrar() {
     if (S.tbStatus && o.status !== S.tbStatus) return false;
     if (S.tbAcao && !o._.acoes.includes(S.tbAcao)) return false;
     if (S.tbCx && !(o._.base && o._.base._.cx.level === S.tbCx)) return false;
+    if (S.tbMotivo && !motivoBate(o, S.tbMotivo)) return false;
     if (q && !o._.blob.includes(q)) return false;
     return true;
   });
@@ -4217,11 +4501,95 @@ function tbTile(kind, k, lbl, val, sub, cor) {
   </button>`;
 }
 
+/* Resumo do CSDM (arquivo gerado no modo CSDM): Serviços, Service Offerings por
+   status e por tipo padrão, conversa x análise humana por item novo, e o que foi
+   reapontado para a escolha do CSDM Data. */
+function csdmOverview() {
+  const ns = S.tobe.novos.filter(n => csdmServicos(n).length);
+  if (!ns.length) return '';
+  const ofs = ns.flatMap(csdmOfertas);
+  const servicos = new Set(ns.flatMap(n => csdmServicos(n).map(a => a.nome)));
+  const porSt = k => ofs.filter(o => o.status === k).length;
+  const ah = ns.filter(n => n.status_conversa === 'analise_humana');
+  const multi = ns.filter(n => csdmServicos(n).length > 1).length;
+  const polOf = ns.reduce((a, n) => a + arr(n.catalog_ui_policies).filter(p => /\{oferta:|\{servico:/.test(JSON.stringify(p))).length, 0);
+  const reap = ns.reduce((a, n) => a + (JSON.stringify([arr(n.catalog_client_script), arr(n.conversoes)]).split('reapontar_csdm').length - 1), 0);
+  const tile = (lbl, val, sub, cor) => `<div class="tile tb" style="--tc:${cor}">
+      <div class="lbl"><span class="dot"></span>${esc(lbl)}</div>
+      <div class="val">${fmt(val)}</div>
+      <div class="sub">${esc(sub)}</div>
+    </div>`;
+  const tiles = [
+    tile('Serviços', servicos.size, 'distintos, pergunta "Application" do CSDM Data', 'var(--c-offer)'),
+    tile('Service Offerings', ofs.length, fmt(porSt('existente')) + ' existentes · ' + fmt(porSt('a_vincular')) + ' a vincular · ' + fmt(porSt('a_criar')) + ' a criar', 'var(--c-offer)'),
+    tile('Itens com vários serviços', multi, 'de ' + fmt(ns.length) + ': mesmo formulário para mais de um serviço', 'var(--c-tobe)'),
+    tile('Itens para a conversa', ns.length - ah.length, 'itens novos conversacionais', 'var(--good)'),
+    tile('Itens em análise humana', ah.length, 'bloqueador que não se resolve no item', 'var(--critical)'),
+    tile('Lógica reapontada ao CSDM', polOf + reap, fmt(polOf) + ' policies pela oferta/serviço · ' + fmt(reap) + ' scripts a reapontar', 'var(--c-tobe)')
+  ].join('');
+
+  const porTipo = new Map();
+  ofs.forEach(o => { const k = o.tipo_padrao || 'Específica do serviço'; if (!porTipo.has(k)) porTipo.set(k, []); porTipo.get(k).push(o); });
+  const chartTipo = barChart('Service Offerings por tipo padrão',
+    'Ofertas genéricas viram "<Serviço> - <Tipo>"; as específicas ficam com o nome próprio. Clique para ver.',
+    [...porTipo].map(([label, l]) => ({ label, value: l.length, items: l, unit: 'ofertas' })), 10,
+    l => textPills(l.map(o => o.nome)));
+
+  const porBlq = new Map();
+  ns.forEach(n => arr(n.bloqueadores_codigo).filter(b => b.origem !== 'set_padrao').forEach(b => {
+    const k = BLQ_LBL[b.code] || b.code; if (!porBlq.has(k)) porBlq.set(k, new Set()); porBlq.get(k).add(n);
+  }));
+  const chartBlq = porBlq.size ? barChart('Bloqueadores calculados por tipo',
+    'Itens novos com cada bloqueador próprio (o do set padrão é comum a todos e não entra). Nem todo bloqueador manda para análise humana: muitos são resolvidos com ajuste.',
+    [...porBlq].map(([label, set]) => ({ label, value: set.size, items: [...set], unit: 'itens' })), 8,
+    l => textPills(l.map(n => n.name))) : '';
+
+  const linhasAh = ah.map(n => `<tr>
+      <td>${esc(n._.origem.name)}</td><td><b>${esc(n.name)}</b></td>
+      <td class="mono">${esc(critTxt(n.criterio))}</td>
+      <td>${esc(n.motivo_derivado || '')}</td></tr>`).join('');
+  const tabAh = ah.length ? `<div class="tbl-scroll" style="margin-top:14px"><table class="tbl">
+      <thead><tr><th>Item de hoje</th><th>Item novo em análise humana</th><th>Critério</th><th>Por quê</th></tr></thead>
+      <tbody>${linhasAh}</tbody></table></div>` : '';
+
+  return `<div class="ov-sub">CSDM: Serviços e Service Offerings</div>
+    <div class="tiles">${tiles}</div>
+    <div style="margin-top:14px">${chartTipo}</div>
+    ${chartBlq ? '<div style="margin-top:14px">' + chartBlq + '</div>' : ''}
+    ${tabAh}`;
+}
+
 function tobeOvPage() {
   const T = S.tobe.T, M = S.tobe.meta;
 
+  /* Modo CSDM: o status do item de hoje (conversacional/dividido/análise humana) diz só COMO ele foi desmembrado.
+     Se vira conversa é decidido em cada item novo (status_conversa). Contar "conversacional" pelo status do item
+     de hoje deixa de fora os divididos que viram conversa e inclui os de item único que ficaram em análise humana. */
+  const modoCsdm = M.modo === 'csdm' || S.tobe.novos.some(n => n.status_conversa);
+  const capCsdm = { conversacional: 'não precisou dividir: vira um item novo', dividido: 'virou mais de um item novo', analise_humana: 'o item inteiro fica para decisão' };
+  let convTiles = '';
+  if (modoCsdm) {
+    const porOrig = new Map();
+    S.tobe.novos.forEach(n => { const k = n.origem_sys_id || (n._.origem && n._.origem.sys_id); if (!porOrig.has(k)) porOrig.set(k, []); porOrig.get(k).push(n); });
+    const g = { todos: 0, parte: 0, nenhum: 0 };
+    S.tobe.itens.forEach(o => {
+      const ns = porOrig.get(o.sys_id) || [];
+      const c = ns.filter(n => n.status_conversa === 'conversacional').length;
+      g[ns.length && c === ns.length ? 'todos' : c ? 'parte' : 'nenhum']++;
+    });
+    const nc = S.tobe.novos.filter(n => n.status_conversa === 'conversacional').length;
+    const nt = S.tobe.novos.length;
+    const t = (lbl, val, sub, cor) => `<div class="tile tb" style="--tc:${cor}">
+      <div class="lbl"><span class="dot"></span>${esc(lbl)}</div><div class="val">${fmt(val)}</div><div class="sub">${esc(sub)}</div></div>`;
+    convTiles = [
+      t('Itens de hoje 100% em conversa', g.todos, 'todos os itens novos que saem dele são conversacionais', 'var(--good)'),
+      t('Itens de hoje em conversa em parte', g.parte, 'parte dos itens novos vai para análise humana', 'var(--warning)'),
+      t('Itens de hoje sem conversa', g.nenhum, 'nenhum item novo conversacional', 'var(--critical)'),
+      t('Itens novos conversacionais', nc, 'de ' + fmt(nt) + ' itens novos (' + (nt ? Math.round(nc / nt * 100) : 0) + '%); ' + fmt(nt - nc) + ' em análise humana', 'var(--good)')
+    ].join('');
+  }
   const stTiles = ['conversacional', 'dividido', 'analise_humana'].map(k =>
-    tbTile('st', k, tbSt(k).lbl, T.st[k] || 0, tbSt(k).cap,
+    tbTile('st', k, modoCsdm && k === 'conversacional' ? 'Item único' : tbSt(k).lbl, T.st[k] || 0, modoCsdm ? capCsdm[k] : tbSt(k).cap,
       k === 'conversacional' ? 'var(--good)' : (k === 'dividido' ? 'var(--warning)' : 'var(--critical)'))).join('');
 
   const acTiles = ['alterar', 'criar', 'manter'].map(k =>
@@ -4235,7 +4603,7 @@ function tobeOvPage() {
     { lbl: 'Variable Sets reusados', val: T.vsets, sub: 'trazem mais ' + fmt(T.vsVars) + ' perguntas' },
     { lbl: 'Rótulos conversacionais', val: T.comLabel, sub: 'de ' + fmt(T.vars) + ' variáveis próprias' },
     { lbl: 'Variáveis descartadas', val: T.descartadas, sub: 'saem do formulário de hoje' },
-    { lbl: 'Flows a ajustar', val: T.ajustes, sub: 'gatilho aponta para o item antigo' }
+    { lbl: 'Flows a revisar', val: T.ajustes, sub: 'itens com flow/workflow ligado ao item de hoje: conferir se lê variáveis que mudaram' }
   ].map(t => `<div class="tile tb" style="--tc:var(--c-tobe)">
       <div class="lbl"><span class="dot"></span>${esc(t.lbl)}</div>
       <div class="val">${fmt(t.val)}</div>
@@ -4325,7 +4693,9 @@ function tobeOvPage() {
       ${chartTab}
     </div>
 
-    <div class="ov-sub">O que aconteceu com cada item mapeado</div>
+    ${convTiles ? `<div class="ov-sub">Conversa depois do CSDM (decidido em cada item novo)</div>
+    <div class="tiles">${convTiles}</div>` : ''}
+    <div class="ov-sub">${convTiles ? 'Como cada item mapeado foi desmembrado' : 'O que aconteceu com cada item mapeado'}</div>
     <div class="tiles">${stTiles}</div>
 
     <div class="ov-sub">O que acontece com o registro no ServiceNow</div>
@@ -4336,6 +4706,10 @@ function tobeOvPage() {
 
     ${ofertas ? '<div class="ov-sub">Service Offering — o que o item passa a atender</div>'
       + '<div class="tiles">' + ofertas + '</div>' : ''}
+
+    ${csdmOverview()}
+
+    ${motivoOverview()}
 
     ${chartGrupo ? '<div style="margin-top:14px">' + chartGrupo + '</div>' : ''}
     <div style="margin-top:14px">${chartCat}</div>
@@ -4811,6 +5185,12 @@ function abaAnaliseHumana() {
     const b = o._.base;
     return [
       o.name || '', o.sys_id || '', o.motivo || '',
+      o._.cls ? motivoLbl(o._.cls.principal) : '',
+      o._.cls ? arr(o._.cls.motivos).map(motivoLbl).join('; ') : '',
+      o._.cls && o._.cls.componentes ? arr(o._.cls.componentes.mrvs).join('; ') : '',
+      o._.cls && o._.cls.componentes ? arr(o._.cls.componentes.custom).map(c => `${c.name} (${c.forma}, ${c.origem})`).join('; ') : '',
+      o._.cls && o._.cls.componentes ? o._.cls.componentes.sem_va : '',
+      o._.cls && o._.cls.componentes ? o._.cls.componentes.onsubmit : '',
       [...new Set(arr(o.novos_itens).map(n => n.acao_item))].join(', '),
       b ? b._.n.vars : '', b ? b._.n.uip : '', b ? b._.n.cs : '',
       b ? b._.cx.level : '', b ? b._.cx.score : '', b ? b._.cxp.level : '',
@@ -4821,6 +5201,8 @@ function abaAnaliseHumana() {
   return {
     nome: 'Análise Humana', rows,
     cols: ['Item de hoje', 'sys_id do item de hoje', 'Motivo da revisão',
+      'Motivo principal', 'Motivos (categorias)', 'MRVS', 'Custom / macro / widget',
+      'Client scripts sem VA Supported', 'onSubmit',
       'Ação prevista no TO BE', 'Variáveis hoje', 'UI policies hoje',
       'Client scripts hoje', 'Complexidade do item', 'Pontuação',
       'Complexidade do processo', 'Chamados em 12 meses', 'Está no mapeamento']
@@ -5312,6 +5694,11 @@ function filterItems() {
     if (S.catalog && !i._.catalogs.includes(S.catalog)) return false;
     if (S.restr === 'com' && !i._.n.crit) return false;
     if (S.restr === 'sem' && i._.n.crit) return false;
+    if (S.padrao === 'fora' && !i._.foraPadrao.length) return false;
+    if (S.padrao && S.padrao !== 'fora') {
+      const [st, id] = S.padrao.split(':');
+      if (!i._.padroes.some(p => p.id === id && p.status === st)) return false;
+    }
     if (q && !i._.blob.includes(q)) return false;
     return true;
   });
@@ -5635,7 +6022,7 @@ function gotoRecord(view, id) {
   S.lastView[grupoDe(view).k] = view;
   S.q = '';
   $('#q').value = ''; $('#qClear').classList.add('hide');
-  if (view === 'itens') { S.cat = ''; S.catalog = ''; S.cx = ''; S.restr = ''; }
+  if (view === 'itens') { S.cat = ''; S.catalog = ''; S.cx = ''; S.restr = ''; S.padrao = ''; }
   if (view === 'sla')   { S.slaKind = ''; S.slaTable = ''; S.slaActive = ''; S.slaLink = ''; }
   if (view === 'notif') { S.nTable = ''; S.nActive = ''; S.nGen = ''; S.nLink = ''; }
   if (view === 'rep')   { S.rTable = ''; S.rType = ''; S.rLink = ''; }
@@ -5729,7 +6116,13 @@ document.addEventListener('click', e => {
     return;
   }
   if (act === 'tb-xlsx')   { if (S.tobe) exportarExcel(fonteComparar()); return; }
-  if (act === 'tb-clear')  { S.tobe = null; S.tbLib = undefined; S.tbStatus = ''; S.tbAcao = ''; render(); return; }
+  if (act === 'tb-clear')  { S.tobe = null; S.tbLib = undefined; S.tbStatus = ''; S.tbAcao = ''; S.tbMotivo = ''; render(); return; }
+  if (act === 'tb-mot') {
+    S.tbMotivo = S.tbMotivo === t.dataset.k ? '' : t.dataset.k;
+    S.tbStatus = '';
+    S.view === 'tobeCat' ? render() : irPara('tobeCat');
+    return;
+  }
   if (act === 'grupo') { irParaGrupo(t.dataset.g); return; }
   if (act === 'goto')     { gotoRecord('itens', t.dataset.id); return; }
   if (act === 'goto-rec') { gotoRecord(t.dataset.v, t.dataset.id); return; }
