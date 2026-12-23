@@ -92,6 +92,12 @@ export function offChave(o) {
                : String(o.sys_id).toLowerCase();
 }
 
+/* O valor (1 = Operational / Installed, OOB) vale em qualquer idioma; o label
+   muda com o idioma da instância (Assaí em pt-BR, ABI em inglês). O label só
+   decide quando o arquivo não traz o valor (levantamento montado à mão). */
+const OPERACIONAL = new Set(['Operacional', 'Operational']);
+const INSTALADO = new Set(['Instalado', 'Installed']);
+
 /* Os campos derivados de uma oferta. Fica à parte porque o arquivo do TO BE
    traz o mesmo registro, e as duas telas precisam lê-lo igual. */
 export function prepOffer(o) {
@@ -106,8 +112,8 @@ export function prepOffer(o) {
     o._.crit = disp(o.u_user_criteria);
     /* "operacional" exige as duas coisas: o ServiceNow separa o ciclo de vida
        do registro (install_status) do estado de operação (operational_status) */
-    o._.ativa = o.operational_status_label === 'Operacional'
-             && o.install_status_label === 'Instalado';
+    o._.ativa = (o.operational_status === '1' || OPERACIONAL.has(o.operational_status_label))
+             && (o.install_status === '1' || INSTALADO.has(o.install_status_label));
     /* levantamento montado à mão traz só o nome: status em branco é "não
        informado", não "fora de operação" — contar como parada inflaria o alerta */
     o._.semStatus = !has(o.operational_status_label) && !has(o.install_status_label);

@@ -1593,7 +1593,11 @@ meio da medição dobram o número sem que nada tenha regredido.
                                                "perguntas_sem_conversational_label" },
                                    "bloqueadores": [ { "code", "detail", "onde" } ],
                                    "avisos":       [ { "code", "detail", "onde" } ],
-                                   "criterios" } } ],
+                                   "criterios" },
+               "set_standards": [ { "id", "standard_set": { "sys_id", "title" },
+                                    "status": "ok|variante|ausente|nao_se_aplica",
+                                    "variants": [ { "sys_id", "title" } ],
+                                    "applies_because": [] } ] } ],
   "variable_sets": [ { "sys_id", "title", "internal_name", "type",
                        "vs_variables": [], "vs_ui_policies": [],
                        "vs_catalog_client_scripts": [] } ],
@@ -1620,6 +1624,15 @@ meio da medição dobram o número sem que nada tenha regredido.
 
 `volume` e `conversational` também são opcionais: sem eles as abas Volume e
 Conversacional dizem que o arquivo não traz o bloco, e a seção no card some.
+
+`set_standards` é opcional. O levantamento só grava a chave quando o perfil do
+cliente declara sets padrão (hoje, a ABI: "User data" e "CSDM Data"). Com ela, a
+Visão geral ganha o grupo *Padrões do cliente*, com um tile por padrão contando
+os itens `ausente`; o clique lista os itens fora do padrão, por variante e no
+padrão. No card do item aparece a marca "sem <set>" ou "<set>: variante", no
+detalhe do item aparece um aviso, e a aba Itens ganha o filtro *Padrões do
+cliente*. É avaliação do levantamento, não campo da instância. Sem a chave, nada
+disso aparece. Ainda falta portar isso para o `web/` (React).
 `source_field` vazio significa **não medido**, não zero.
 
 As quatro listas do entorno e o `related_scope` são **opcionais**: sem elas as abas
@@ -1694,6 +1707,19 @@ como está".
 
 Os itens com `acao_item: "manter"` trazem o registro de hoje inteiro, no mesmo
 formato do AS IS — ver *Item mantido não é trabalho a fazer*.
+
+**Por que ficou em análise humana (opcional).** Quando o arquivo passou pelo
+`scripts/classifica-analise-humana.js` do conversor, cada item em
+`analise_humana` traz `classificacao_humana: { principal, motivos[], componentes }`,
+e `metadata.classificacao_humana` traz o catálogo de categorias
+(`{ id, curto, lbl, grupo, itens }`), a ordem de prioridade e as contagens.
+`motivos` sai do texto do `motivo` por regra fixa. `componentes` é contado no
+AS IS: MRVS, custom/macro/widget, scripts sem VA Supported, onSubmit, UI
+policies e perguntas. Com isso a Visão geral do TO BE ganha a seção "Por que
+ficaram em análise humana", com tiles que filtram o de-para. O de-para ganha o
+filtro de motivo e, no card, o bloco "Classificação do motivo". A aba "Análise
+Humana" do Excel ganha as colunas de motivo e componentes. Sem o bloco, nada
+disso aparece. Ainda falta portar para o `web/` (React).
 
 ## Embutir os dados na página
 
